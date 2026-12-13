@@ -119,3 +119,19 @@ def bulk_create_detections(
     for item in items:
         db.refresh(item)
     return items
+
+def get_detections_by_radiograph(
+    db: Session,
+    radiograph_id: int,
+    min_confidence: float = 0.0,
+) -> List[Detection]:
+    """Возвращает детекции снимка с confidence не ниже min_confidence."""
+    stmt = (
+        select(Detection)
+        .where(
+            Detection.radiograph_id == radiograph_id,
+            Detection.confidence >= min_confidence,
+        )
+        .order_by(Detection.confidence.desc())
+    )
+    return list(db.scalars(stmt).all())
