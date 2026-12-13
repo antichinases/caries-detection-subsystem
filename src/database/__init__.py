@@ -1,4 +1,16 @@
 from src.database.models import Detection, Patient, Radiograph, Report, init_db
+from src.database.schemas import (
+    DetectionCreate,
+    DetectionRead,
+    DetectionUpdate,
+    PatientCreate,
+    PatientRead,
+    RadiographCreate,
+    RadiographRead,
+    RadiographWithDetections,
+    ReportCreate,
+    ReportRead,
+)
 from src.database.session import Base, SessionLocal, engine, get_db_session
 
 __all__ = [
@@ -11,4 +23,14 @@ __all__ = [
     "Detection",
     "Report",
     "init_db",
+    "PatientCreate",
+    "PatientRead",
+    "RadiographCreate",
+    "RadiographRead",
+    "RadiographWithDetections",
+    "DetectionCreate",
+    "DetectionUpdate",
+    "DetectionRead",
+    "ReportCreate",
+    "ReportRead",
 ]
