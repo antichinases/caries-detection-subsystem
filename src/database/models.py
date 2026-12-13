@@ -26,3 +26,17 @@ class Patient(Base):
 
     def __repr__(self) -> str:
         return f"<Patient(id={self.id}, card='{self.medical_card_number}', name='{self.full_name}')>"
+
+
+class Radiograph(Base):
+    """Модель рентгеновского снимка пациента."""
+
+    __tablename__ = "radiographs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    image_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    clahe_applied: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    clahe_clip_limit: Mapped[float] = mapped_column(Float, default=2.0, nullable=False)
+    conf_threshold: Mapped[float] = mapped_column(Float, default=0.50, nullable=False)
+    inference_time_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
