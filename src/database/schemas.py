@@ -61,3 +61,22 @@ class RadiographRead(RadiographCreate):
 
     id: int
     uploaded_at: datetime
+
+
+class DetectionCreate(BaseModel):
+    """Схема для создания записи об очаге кариеса."""
+
+    class_id: int = Field(..., ge=0)
+    label: str = Field(..., min_length=1, max_length=64)
+    x1: int = Field(..., ge=0)
+    y1: int = Field(..., ge=0)
+    x2: int = Field(..., ge=0)
+    y2: int = Field(..., ge=0)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    is_confirmed: Optional[bool] = None
+
+    @model_validator(mode="after")
+    def validate_bbox(self) -> "DetectionCreate":
+        if self.x2 <= self.x1 or self.y2 <= self.y1:
+            raise ValueError("Некорректные координаты bbox: x2 > x1 и y2 > y1.")
+        return self
