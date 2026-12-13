@@ -18,3 +18,17 @@ def create_patient(db: Session, data: PatientCreate) -> Patient:
     db.flush()
     db.refresh(patient)
     return patient
+
+def get_patient(db: Session, patient_id: int) -> Optional[Patient]:
+    """Возвращает пациента по ID или None."""
+    return db.get(Patient, patient_id)
+
+
+def list_patients(db: Session, order_by_name: bool = True) -> List[Patient]:
+    """Возвращает список всех пациентов с сортировкой по ФИО или дате создания."""
+    stmt = select(Patient)
+    if order_by_name:
+        stmt = stmt.order_by(Patient.full_name.asc())
+    else:
+        stmt = stmt.order_by(Patient.created_at.desc())
+    return list(db.scalars(stmt).all())
