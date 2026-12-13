@@ -68,3 +68,46 @@ def test_bulk_detections_and_confirmation(db_session):
     updated = crud.update_detection_confirmation(db_session, created[0].id, True)
     assert updated is not None
     assert updated.is_confirmed is True
+
+def test_cascade_delete_radiograph(db_session):
+    patient = crud.create_patient(
+        db_session,
+        PatientCreate(
+            full_name="Кузнецова Мария",
+            medical_card_number="MK-2026-004",
+            birth_date=date(2000, 3, 10),
+        ),
+    )
+    rad = crud.create_radiograph(
+        db_session,
+        RadiographCreate(patient_id=patient.id, image_path="data/sample_03.png"),
+    )
+    crud.bulk_create_detections(
+        db_session,
+        rad.id,
+        [{"box": [5, 5, 25, 25], "confidence": 0.75, "class_id": 0, "label": "Caries"}],
+    )
+    crud.create_report(
+        db_session,
+        ReportCreate(radiograph_id=rad.id, pdf_path="reports/r1.pdf", doctor_comment="ОК"),
+    )
+
+    assert crud.delete_radiograph(db_session, rad.id) is True
+    assert crud.get_radiograph(db_session, rad.id) is None
+    assert crud.get_detections_by_radiograph(db_session, rad.id) == []
+    assert crud.get_reports_by_radiograph(db_session, rad.id) == []
+
+
+def test_patient_validation_errors():
+    with pytest.raises(ValidationError):
+        PatientCreate(
+            full_name="Тест",
+            medical_card_number="BAD CARD!",
+            birth_date=date(1995, 1, 1),
+        )
+    with pytest.raises(ValidationError):
+        PatientCreate(
+            full_name="Тест",
+            medical_card_number="MK-999",
+            birth_date=date(2099, 1, 1),
+        )
