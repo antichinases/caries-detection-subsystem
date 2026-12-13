@@ -12,6 +12,7 @@ from src.database.schemas import (
     ReportRead,
 )
 from src.database.session import Base, SessionLocal, engine, get_db_session
+from src.database import crud
 
 __all__ = [
     "Base",
@@ -33,4 +34,5 @@ __all__ = [
     "DetectionRead",
     "ReportCreate",
     "ReportRead",
+    "crud",
 ]
