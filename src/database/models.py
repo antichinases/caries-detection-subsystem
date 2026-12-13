@@ -5,3 +5,14 @@ from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Intege
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database.session import Base
+
+class Patient(Base):
+    """Модель пациента стоматологической клиники."""
+
+    __tablename__ = "patients"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    full_name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    medical_card_number: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    birth_date: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
