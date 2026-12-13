@@ -41,3 +41,23 @@ class PatientRead(PatientBase):
 
     id: int
     created_at: datetime
+
+
+class RadiographCreate(BaseModel):
+    """Схема для сохранения нового рентгеновского снимка."""
+
+    patient_id: int = Field(..., gt=0)
+    image_path: str = Field(..., min_length=1, max_length=512)
+    clahe_applied: bool = True
+    clahe_clip_limit: float = Field(default=2.0, ge=0.5, le=10.0)
+    conf_threshold: float = Field(default=0.50, ge=0.05, le=0.99)
+    inference_time_ms: Optional[float] = Field(default=None, ge=0.0)
+
+
+class RadiographRead(RadiographCreate):
+    """Схема для чтения снимка из БД."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    uploaded_at: datetime
