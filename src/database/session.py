@@ -1,8 +1,9 @@
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
-
 from src.config import DATABASE_URL
-
+from contextlib import contextmanager
+from typing import Generator
+from sqlalchemy.orm import Session
 
 class Base(DeclarativeBase):
     """Базовый класс для всех ORM-моделей."""
@@ -30,3 +31,16 @@ SessionLocal = sessionmaker(
     bind=engine,
     expire_on_commit=False,
 )
+
+@contextmanager
+def get_db_session() -> Generator[Session, None, None]:
+    """Контекстный менеджер для безопасной работы с сессией БД."""
+    session = SessionLocal()
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
