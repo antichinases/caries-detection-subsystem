@@ -29,3 +29,7 @@ CLASS_NAMES = {
     0: "Caries",
     1: "Deep_Caries"
 }
+
+# Параметры базы данных
+DB_PATH = DATA_DIR / "caries_app.db"
+DATABASE_URL = f"sqlite:///{DB_PATH.as_posix()}"
