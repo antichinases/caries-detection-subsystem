@@ -135,3 +135,17 @@ def get_detections_by_radiograph(
         .order_by(Detection.confidence.desc())
     )
     return list(db.scalars(stmt).all())
+
+def update_detection_confirmation(
+    db: Session,
+    detection_id: int,
+    is_confirmed: Optional[bool],
+) -> Optional[Detection]:
+    """Обновляет статус подтверждения очага врачом (True/False/None)."""
+    detection = db.get(Detection, detection_id)
+    if detection is None:
+        return None
+    detection.is_confirmed = is_confirmed
+    db.flush()
+    db.refresh(detection)
+    return detection
