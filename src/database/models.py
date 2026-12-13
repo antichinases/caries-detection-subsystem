@@ -4,7 +4,7 @@ from typing import List, Optional
 from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.database.session import Base
+from src.database.session import Base, engine
 
 class Patient(Base):
     """Модель пациента стоматологической клиники."""
@@ -120,3 +120,7 @@ class Report(Base):
 
 Index("ix_detections_rad_conf", Detection.radiograph_id, Detection.confidence)
 Index("ix_radiographs_patient_date", Radiograph.patient_id, Radiograph.uploaded_at)
+
+def init_db() -> None:
+    """Создаёт все таблицы в базе данных, если они ещё не созданы."""
+    Base.metadata.create_all(bind=engine)
