@@ -112,3 +112,10 @@ class ReportRead(ReportCreate):
 
     id: int
     created_at: datetime
+
+
+class RadiographWithDetections(RadiographRead):
+    """Составная схема снимка со списком детекций и отчётов."""
+
+    detections: List[DetectionRead] = Field(default_factory=list)
+    reports: List[ReportRead] = Field(default_factory=list)
