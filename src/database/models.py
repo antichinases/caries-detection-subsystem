@@ -40,3 +40,12 @@ class Radiograph(Base):
     conf_threshold: Mapped[float] = mapped_column(Float, default=0.50, nullable=False)
     inference_time_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    patient_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("patients.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    patient: Mapped["Patient"] = relationship("Patient", back_populates="radiographs")
