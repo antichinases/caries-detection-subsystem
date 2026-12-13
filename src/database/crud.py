@@ -72,3 +72,22 @@ def get_radiograph(db: Session, radiograph_id: int) -> Optional[Radiograph]:
         .where(Radiograph.id == radiograph_id)
     )
     return db.scalars(stmt).first()
+
+def list_patient_radiographs(db: Session, patient_id: int) -> List[Radiograph]:
+    """Возвращает историю снимков конкретного пациента (новые сверху)."""
+    stmt = (
+        select(Radiograph)
+        .where(Radiograph.patient_id == patient_id)
+        .order_by(Radiograph.uploaded_at.desc(), Radiograph.id.desc())
+    )
+    return list(db.scalars(stmt).all())
+
+
+def delete_radiograph(db: Session, radiograph_id: int) -> bool:
+    """Удаляет снимок и все связанные с ним детекции и отчёты."""
+    radiograph = db.get(Radiograph, radiograph_id)
+    if radiograph is None:
+        return False
+    db.delete(radiograph)
+    db.flush()
+    return True
