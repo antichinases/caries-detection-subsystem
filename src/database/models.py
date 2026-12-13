@@ -88,3 +88,9 @@ class Detection(Base):
     y2: Mapped[int] = mapped_column(Integer, nullable=False)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
 
+    is_confirmed: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True, default=None)
+
+    radiograph: Mapped["Radiograph"] = relationship("Radiograph", back_populates="detections")
+
+    def __repr__(self) -> str:
+        return f"<Detection(id={self.id}, label='{self.label}', conf={self.confidence}, confirmed={self.is_confirmed})>"
