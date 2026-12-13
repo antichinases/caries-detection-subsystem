@@ -16,3 +16,13 @@ class Patient(Base):
     medical_card_number: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     birth_date: Mapped[date] = mapped_column(Date, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    radiographs: Mapped[List["Radiograph"]] = relationship(
+        "Radiograph",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    def __repr__(self) -> str:
+        return f"<Patient(id={self.id}, card='{self.medical_card_number}', name='{self.full_name}')>"
