@@ -15,4 +15,11 @@ class PatientBase(BaseModel):
 
 class PatientCreate(PatientBase):
     """Схема для создания пациента."""
-    pass
+
+    @field_validator("medical_card_number")
+    @classmethod
+    def validate_card_number(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not re.match(r"^[A-Za-zА-Яа-я0-9\-_/]+$", cleaned):
+            raise ValueError("Номер карты может содержать только буквы, цифры, '-', '_' и '/'.")
+        return cleaned
