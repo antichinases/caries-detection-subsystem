@@ -95,3 +95,20 @@ class DetectionRead(DetectionCreate):
 
     id: int
     radiograph_id: int
+
+
+class ReportCreate(BaseModel):
+    """Схема для создания записи о PDF-отчёте."""
+
+    radiograph_id: int = Field(..., gt=0)
+    pdf_path: str = Field(..., min_length=1, max_length=512)
+    doctor_comment: Optional[str] = None
+
+
+class ReportRead(ReportCreate):
+    """Схема для чтения отчёта из БД."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
