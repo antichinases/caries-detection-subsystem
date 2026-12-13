@@ -23,3 +23,12 @@ class PatientCreate(PatientBase):
         if not re.match(r"^[A-Za-zА-Яа-я0-9\-_/]+$", cleaned):
             raise ValueError("Номер карты может содержать только буквы, цифры, '-', '_' и '/'.")
         return cleaned
+
+    @field_validator("birth_date")
+    @classmethod
+    def validate_birth_date(cls, value: date) -> date:
+        if value > date.today():
+            raise ValueError("Дата рождения не может быть в будущем.")
+        if value.year < 1900:
+            raise ValueError("Дата рождения не может быть раньше 1900 года.")
+        return value
