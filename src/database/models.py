@@ -117,3 +117,6 @@ class Report(Base):
     def __repr__(self) -> str:
         return f"<Report(id={self.id}, radiograph_id={self.radiograph_id}, pdf='{self.pdf_path}')>"
 
+
+Index("ix_detections_rad_conf", Detection.radiograph_id, Detection.confidence)
+Index("ix_radiographs_patient_date", Radiograph.patient_id, Radiograph.uploaded_at)
