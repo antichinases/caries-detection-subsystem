@@ -32,3 +32,12 @@ class PatientCreate(PatientBase):
         if value.year < 1900:
             raise ValueError("Дата рождения не может быть раньше 1900 года.")
         return value
+
+
+class PatientRead(PatientBase):
+    """Схема для чтения данных пациента из БД."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
