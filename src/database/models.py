@@ -65,3 +65,19 @@ class Radiograph(Base):
 
     def __repr__(self) -> str:
         return f"<Radiograph(id={self.id}, patient_id={self.patient_id}, path='{self.image_path}')>"
+
+
+class Detection(Base):
+    """Модель обнаруженного нейросетью очага кариеса."""
+
+    __tablename__ = "detections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    radiograph_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("radiographs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    class_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(64), nullable=False)
