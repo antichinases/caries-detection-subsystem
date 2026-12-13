@@ -91,3 +91,31 @@ def delete_radiograph(db: Session, radiograph_id: int) -> bool:
     db.delete(radiograph)
     db.flush()
     return True
+
+def bulk_create_detections(
+    db: Session,
+    radiograph_id: int,
+    raw_detections: Iterable[dict],
+) -> List[Detection]:
+    """Пакетно сохраняет результаты инференса YOLO для снимка."""
+    items: List[Detection] = []
+    for det in raw_detections:
+        x1, y1, x2, y2 = det["box"]
+        items.append(
+            Detection(
+                radiograph_id=radiograph_id,
+                class_id=int(det["class_id"]),
+                label=str(det["label"]),
+                x1=int(x1),
+                y1=int(y1),
+                x2=int(x2),
+                y2=int(y2),
+                confidence=float(det["confidence"]),
+                is_confirmed=det.get("is_confirmed"),
+            )
+        )
+    db.add_all(items)
+    db.flush()
+    for item in items:
+        db.refresh(item)
+    return items
