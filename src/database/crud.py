@@ -47,3 +47,28 @@ def search_patients(db: Session, query: str) -> List[Patient]:
         .order_by(Patient.full_name.asc())
     )
     return list(db.scalars(stmt).all())
+
+def create_radiograph(db: Session, data: RadiographCreate) -> Radiograph:
+    """Сохраняет метаданные рентгеновского снимка."""
+    radiograph = Radiograph(
+        patient_id=data.patient_id,
+        image_path=data.image_path,
+        clahe_applied=data.clahe_applied,
+        clahe_clip_limit=data.clahe_clip_limit,
+        conf_threshold=data.conf_threshold,
+        inference_time_ms=data.inference_time_ms,
+    )
+    db.add(radiograph)
+    db.flush()
+    db.refresh(radiograph)
+    return radiograph
+
+
+def get_radiograph(db: Session, radiograph_id: int) -> Optional[Radiograph]:
+    """Возвращает снимок вместе со списком детекций и отчётов."""
+    stmt = (
+        select(Radiograph)
+        .options(selectinload(Radiograph.detections), selectinload(Radiograph.reports))
+        .where(Radiograph.id == radiograph_id)
+    )
+    return db.scalars(stmt).first()
