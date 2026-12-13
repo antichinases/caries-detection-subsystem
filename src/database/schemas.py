@@ -80,3 +80,18 @@ class DetectionCreate(BaseModel):
         if self.x2 <= self.x1 or self.y2 <= self.y1:
             raise ValueError("Некорректные координаты bbox: x2 > x1 и y2 > y1.")
         return self
+
+
+class DetectionUpdate(BaseModel):
+    """Схема для обновления статуса подтверждения очага врачом."""
+
+    is_confirmed: Optional[bool]
+
+
+class DetectionRead(DetectionCreate):
+    """Схема для чтения очага кариеса из БД."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    radiograph_id: int
