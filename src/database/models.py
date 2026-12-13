@@ -94,3 +94,26 @@ class Detection(Base):
 
     def __repr__(self) -> str:
         return f"<Detection(id={self.id}, label='{self.label}', conf={self.confidence}, confirmed={self.is_confirmed})>"
+
+
+class Report(Base):
+    """Модель сформированного PDF-протокола обследования."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    radiograph_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("radiographs.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    pdf_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    doctor_comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    radiograph: Mapped["Radiograph"] = relationship("Radiograph", back_populates="reports")
+
+    def __repr__(self) -> str:
+        return f"<Report(id={self.id}, radiograph_id={self.radiograph_id}, pdf='{self.pdf_path}')>"
+
