@@ -39,3 +39,32 @@ def test_create_and_list_radiographs(db_session):
     history = crud.list_patient_radiographs(db_session, patient.id)
     assert len(history) == 1
     assert history[0].id == rad.id
+
+def test_bulk_detections_and_confirmation(db_session):
+    patient = crud.create_patient(
+        db_session,
+        PatientCreate(
+            full_name="Сидоров Олег",
+            medical_card_number="MK-2026-003",
+            birth_date=date(1988, 11, 3),
+        ),
+    )
+    rad = crud.create_radiograph(
+        db_session,
+        RadiographCreate(patient_id=patient.id, image_path="data/sample_02.png"),
+    )
+    raw = [
+        {"box": [10, 20, 80, 90], "confidence": 0.87, "class_id": 1, "label": "Deep_Caries"},
+        {"box": [120, 40, 160, 85], "confidence": 0.42, "class_id": 0, "label": "Caries"},
+    ]
+    created = crud.bulk_create_detections(db_session, rad.id, raw)
+    assert len(created) == 2
+    assert created[0].is_confirmed is None
+
+    filtered = crud.get_detections_by_radiograph(db_session, rad.id, min_confidence=0.50)
+    assert len(filtered) == 1
+    assert filtered[0].label == "Deep_Caries"
+
+    updated = crud.update_detection_confirmation(db_session, created[0].id, True)
+    assert updated is not None
+    assert updated.is_confirmed is True
