@@ -149,3 +149,25 @@ def update_detection_confirmation(
     db.flush()
     db.refresh(detection)
     return detection
+
+def create_report(db: Session, data: ReportCreate) -> Report:
+    """Сохраняет информацию о сгенерированном PDF-протоколе."""
+    report = Report(
+        radiograph_id=data.radiograph_id,
+        pdf_path=data.pdf_path,
+        doctor_comment=data.doctor_comment,
+    )
+    db.add(report)
+    db.flush()
+    db.refresh(report)
+    return report
+
+
+def get_reports_by_radiograph(db: Session, radiograph_id: int) -> List[Report]:
+    """Возвращает все отчёты, сформированные по снимку."""
+    stmt = (
+        select(Report)
+        .where(Report.radiograph_id == radiograph_id)
+        .order_by(Report.created_at.desc())
+    )
+    return list(db.scalars(stmt).all())
