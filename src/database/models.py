@@ -49,3 +49,19 @@ class Radiograph(Base):
     )
 
     patient: Mapped["Patient"] = relationship("Patient", back_populates="radiographs")
+
+    detections: Mapped[List["Detection"]] = relationship(
+        "Detection",
+        back_populates="radiograph",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    reports: Mapped[List["Report"]] = relationship(
+        "Report",
+        back_populates="radiograph",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+    def __repr__(self) -> str:
+        return f"<Radiograph(id={self.id}, patient_id={self.patient_id}, path='{self.image_path}')>"
