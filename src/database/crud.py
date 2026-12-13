@@ -32,3 +32,18 @@ def list_patients(db: Session, order_by_name: bool = True) -> List[Patient]:
     else:
         stmt = stmt.order_by(Patient.created_at.desc())
     return list(db.scalars(stmt).all())
+
+def search_patients(db: Session, query: str) -> List[Patient]:
+    """Ищет пациентов по подстроке в ФИО или номере медицинской карты."""
+    pattern = f"%{query.strip()}%"
+    stmt = (
+        select(Patient)
+        .where(
+            or_(
+                Patient.full_name.ilike(pattern),
+                Patient.medical_card_number.ilike(pattern),
+            )
+        )
+        .order_by(Patient.full_name.asc())
+    )
+    return list(db.scalars(stmt).all())
