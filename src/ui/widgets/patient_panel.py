@@ -47,6 +47,7 @@ class PatientPanel(QWidget):
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setSpacing(8)
         self._build_patient_group()
+        self._build_image_group()
         self.refresh_patients()
 
 
@@ -120,3 +121,26 @@ class PatientPanel(QWidget):
 
         self.search_input.clear()
         self.refresh_patients(select_id=created_id)
+
+    def _build_image_group(self) -> None:
+        group = QGroupBox("Снимок")
+        layout = QVBoxLayout(group)
+
+        self.load_image_btn = QPushButton("Загрузить снимок...")
+        self.load_image_btn.clicked.connect(self._on_load_image)
+
+        layout.addWidget(self.load_image_btn)
+        self._image_group_layout = layout
+        self._main_layout.addWidget(group)
+
+    def _on_load_image(self) -> None:
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Выберите рентгеновский снимок",
+            "",
+            "Рентгеновские снимки (*.png *.jpg *.jpeg *.bmp *.dcm);;Все файлы (*)",
+        )
+        if not file_path:
+            return
+        self._current_image_path = file_path
+        self.image_loaded.emit(file_path)
