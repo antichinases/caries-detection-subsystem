@@ -181,3 +181,19 @@ class PatientPanel(QWidget):
         layout.addLayout(clip_row)
         self._params_group_layout = layout
         self._main_layout.addWidget(group)
+
+        default_pct = int(round(DEFAULT_CONF_THRESHOLD * 100))
+        self.conf_label = QLabel(f"Порог уверенности: {DEFAULT_CONF_THRESHOLD:.2f}")
+        self.conf_slider = QSlider(Qt.Horizontal)
+        self.conf_slider.setRange(20, 90)
+        self.conf_slider.setValue(default_pct)
+        self.conf_slider.valueChanged.connect(self._on_conf_slider_changed)
+
+        layout.addWidget(self.conf_label)
+        layout.addWidget(self.conf_slider)
+
+
+    def _on_conf_slider_changed(self, value: int) -> None:
+        threshold = round(value / 100.0, 2)
+        self.conf_label.setText(f"Порог уверенности: {threshold:.2f}")
+        self.conf_threshold_changed.emit(threshold)
