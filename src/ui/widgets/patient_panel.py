@@ -50,6 +50,7 @@ class PatientPanel(QWidget):
         self._build_image_group()
         self._build_params_group()
         self._build_action_controls()
+        self._build_history_group()
         self.refresh_patients()
 
 
@@ -79,6 +80,7 @@ class PatientPanel(QWidget):
     def _on_patient_combo_changed(self, index: int) -> None:
         patient_id = self.current_patient_id()
         self.patient_selected.emit(patient_id if patient_id is not None else -1)
+        self.refresh_history(patient_id)
 
     def current_patient_id(self) -> Optional[int]:
         """Возвращает ID выбранного в списке пациента или None."""
@@ -233,3 +235,30 @@ class PatientPanel(QWidget):
         """Обновляет индикатор прогресса анализа."""
         self.progress_bar.setValue(percent)
         self.progress_bar.setFormat(f"{message} ({percent}%)")
+
+    def _build_history_group(self) -> None:
+        group = QGroupBox("История снимков")
+        layout = QVBoxLayout(group)
+
+        self.history_list = QListWidget()
+        layout.addWidget(self.history_list)
+
+        self._history_group_layout = layout
+        self._main_layout.addWidget(group, stretch=1)
+
+    def refresh_history(self, patient_id: Optional[int] = None) -> None:
+        """Загружает историю снимков выбранного пациента из SQLite."""
+        pid = patient_id if patient_id is not None else self.current_patient_id()
+        self.history_list.clear()
+        if pid is None or pid < 0:
+            return
+
+        with get_db_session() as db:
+            radiographs = crud.list_patient_radiographs(db, pid)
+
+        for rad in radiographs:
+            dt_str = rad.uploaded_at.strftime("%d.%m.%Y %H:%M") if rad.uploaded_at else ""
+            filename = Path(rad.image_path).name
+            item = QListWidgetItem(f"{dt_str} — {filename}")
+            item.setData(Qt.UserRole, rad.id)
+            self.history_list.addItem(item)
