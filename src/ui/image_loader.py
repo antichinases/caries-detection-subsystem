@@ -23,3 +23,29 @@ def _load_standard_image(path: Path) -> Tuple[np.ndarray, Dict[str, str]]:
         "filename": path.name,
     }
     return image, metadata
+
+def _normalize_to_uint8(pixels: np.ndarray) -> np.ndarray:
+    """Линейно нормализует массив пикселей произвольной разрядности в uint8 (0..255)."""
+    arr = pixels.astype(np.float32)
+    min_val = float(np.min(arr))
+    max_val = float(np.max(arr))
+    if max_val <= min_val:
+        return np.zeros(arr.shape, dtype=np.uint8)
+    scaled = (arr - min_val) / (max_val - min_val) * 255.0
+    return np.clip(scaled, 0, 255).astype(np.uint8)
+
+
+def _load_dicom_image(path: Path) -> Tuple[np.ndarray, Dict[str, str]]:
+    """Загружает медицинский снимок DICOM (.dcm) через pydicom."""
+    ds = pydicom.dcmread(str(path))
+    pixels = ds.pixel_array
+    if pixels.ndim == 3:
+        pixels = pixels[0]
+    image = _normalize_to_uint8(pixels)
+    height, width = image.shape[:2]
+    metadata = {
+        "format": "DICOM",
+        "resolution": f"{width}x{height} px",
+        "filename": path.name,
+    }
+    return image, metadata
