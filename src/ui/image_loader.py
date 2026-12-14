@@ -76,3 +76,18 @@ def load_radiograph_image(image_path: str | Path) -> Tuple[np.ndarray, Dict[str,
     if path.suffix.lower() == ".dcm":
         return _load_dicom_image(path)
     return _load_standard_image(path)
+
+
+def numpy_to_qpixmap(image: np.ndarray) -> QPixmap:
+    """Конвертирует массив numpy (grayscale или BGR) в QPixmap для PyQt5."""
+    if image.ndim == 2:
+        contiguous = np.ascontiguousarray(image)
+        h, w = contiguous.shape
+        q_img = QImage(contiguous.data, w, h, w, QImage.Format_Grayscale8)
+        return QPixmap.fromImage(q_img.copy())
+
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    contiguous = np.ascontiguousarray(rgb)
+    h, w, ch = contiguous.shape
+    q_img = QImage(contiguous.data, w, h, ch * w, QImage.Format_RGB888)
+    return QPixmap.fromImage(q_img.copy())
