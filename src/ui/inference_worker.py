@@ -41,9 +41,19 @@ class DetectionWorker(QThread):
         filtered = preprocessor.denoise(original_img)
         clahe_img = preprocessor.apply_clahe(filtered)
         input_img = clahe_img if self.apply_clahe else original_img
-        self._last_result = {
-            "original_img": original_img,
-            "clahe_img": clahe_img,
-            "metadata": metadata,
-            "input_img": input_img,
-        }
+
+        detector = CariesDetector(model_path=self.model_path)
+        start_time = time.perf_counter()
+        detections = detector.predict(input_img, conf_thresh=self.conf_threshold)
+        elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+
+        self.finished.emit(
+            {
+                "original_img": original_img,
+                "clahe_img": clahe_img,
+                "detections": detections,
+                "inference_time_ms": elapsed_ms,
+                "metadata": metadata,
+                "detector": detector,
+            }
+        )
