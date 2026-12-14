@@ -91,3 +91,8 @@ def numpy_to_qpixmap(image: np.ndarray) -> QPixmap:
     h, w, ch = contiguous.shape
     q_img = QImage(contiguous.data, w, h, ch * w, QImage.Format_RGB888)
     return QPixmap.fromImage(q_img.copy())
+
+
+def is_supported_image(image_path: str | Path) -> bool:
+    """Проверяет, поддерживается ли расширение выбранного файла снимка."""
+    return Path(image_path).suffix.lower() in SUPPORTED_EXTENSIONS
