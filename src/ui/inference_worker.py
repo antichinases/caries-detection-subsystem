@@ -35,25 +35,35 @@ class DetectionWorker(QThread):
 
     def run(self) -> None:
         """Выполняет пайплайн: загрузка -> CLAHE -> инференс ONNX."""
-        original_img, metadata = load_radiograph_image(self.image_path)
+        try:
+            original_img, metadata = load_radiograph_image(self.image_path)
 
-        preprocessor = ImagePreprocessor(clip_limit=self.clip_limit)
-        filtered = preprocessor.denoise(original_img)
-        clahe_img = preprocessor.apply_clahe(filtered)
-        input_img = clahe_img if self.apply_clahe else original_img
+            preprocessor = ImagePreprocessor(clip_limit=self.clip_limit)
+            filtered = preprocessor.denoise(original_img)
+            clahe_img = preprocessor.apply_clahe(filtered)
+            input_img = clahe_img if self.apply_clahe else original_img
 
-        detector = CariesDetector(model_path=self.model_path)
-        start_time = time.perf_counter()
-        detections = detector.predict(input_img, conf_thresh=self.conf_threshold)
-        elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+            if not self.model_path.exists():
+                self.error.emit(
+                    f"Файл модели не найден: {self.model_path}. "
+                    "Поместите обученную модель best.onnx в папку weights/."
+                )
+                return
 
-        self.finished.emit(
-            {
-                "original_img": original_img,
-                "clahe_img": clahe_img,
-                "detections": detections,
-                "inference_time_ms": elapsed_ms,
-                "metadata": metadata,
-                "detector": detector,
-            }
-        )
+            detector = CariesDetector(model_path=self.model_path)
+            start_time = time.perf_counter()
+            detections = detector.predict(input_img, conf_thresh=self.conf_threshold)
+            elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
+
+            self.finished.emit(
+                {
+                    "original_img": original_img,
+                    "clahe_img": clahe_img,
+                    "detections": detections,
+                    "inference_time_ms": elapsed_ms,
+                    "metadata": metadata,
+                    "detector": detector,
+                }
+            )
+        except Exception as exc:
+            self.error.emit(f"Ошибка при анализе снимка: {exc}")
