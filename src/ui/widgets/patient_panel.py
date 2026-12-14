@@ -46,3 +46,53 @@ class PatientPanel(QWidget):
         self._current_image_path: Optional[str] = None
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setSpacing(8)
+        self._build_patient_group()
+        self.refresh_patients()
+
+
+    def _build_patient_group(self) -> None:
+        group = QGroupBox("Пациент")
+        layout = QVBoxLayout(group)
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText("Поиск по ФИО или номеру карты...")
+        self.search_input.textChanged.connect(self._on_search_changed)
+
+        self.patient_combo = QComboBox()
+        self.patient_combo.currentIndexChanged.connect(self._on_patient_combo_changed)
+
+        layout.addWidget(self.search_input)
+        layout.addWidget(self.patient_combo)
+        self._patient_group_layout = layout
+        self._main_layout.addWidget(group)
+
+    def _on_search_changed(self, text: str) -> None:
+        self.refresh_patients(query=text)
+
+    def _on_patient_combo_changed(self, index: int) -> None:
+        patient_id = self.current_patient_id()
+        self.patient_selected.emit(patient_id if patient_id is not None else -1)
+
+    def current_patient_id(self) -> Optional[int]:
+        """Возвращает ID выбранного в списке пациента или None."""
+        data = self.patient_combo.currentData()
+        return int(data) if data is not None else None
+
+    def refresh_patients(self, query: str = "", select_id: Optional[int] = None) -> None:
+        """Обновляет список пациентов из базы данных SQLite."""
+        previous_id = select_id if select_id is not None else self.current_patient_id()
+        with get_db_session() as db:
+            patients = crud.search_patients(db, query) if query.strip() else crud.list_patients(db)
+
+        self.patient_combo.blockSignals(True)
+        self.patient_combo.clear()
+        target_index = 0
+        for idx, patient in enumerate(patients):
+            label = f"{patient.full_name} ({patient.medical_card_number})"
+            self.patient_combo.addItem(label, patient.id)
+            if previous_id is not None and patient.id == previous_id:
+                target_index = idx
+        if patients:
+            self.patient_combo.setCurrentIndex(target_index)
+        self.patient_combo.blockSignals(False)
+        self._on_patient_combo_changed(self.patient_combo.currentIndex())
