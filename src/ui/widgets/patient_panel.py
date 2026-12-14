@@ -241,12 +241,15 @@ class PatientPanel(QWidget):
         layout = QVBoxLayout(group)
 
         self.history_list = QListWidget()
+        self.history_list.itemClicked.connect(self._on_history_item_clicked)
         layout.addWidget(self.history_list)
+
+        self.delete_history_btn = QPushButton("Удалить снимок")
+        self.delete_history_btn.clicked.connect(self._on_delete_history_clicked)
+        layout.addWidget(self.delete_history_btn)
 
         self._history_group_layout = layout
         self._main_layout.addWidget(group, stretch=1)
-
-        self.history_list.itemClicked.connect(self._on_history_item_clicked)
 
     def refresh_history(self, patient_id: Optional[int] = None) -> None:
         """Загружает историю снимков выбранного пациента из SQLite."""
@@ -269,3 +272,24 @@ class PatientPanel(QWidget):
         rad_id = item.data(Qt.UserRole)
         if rad_id is not None:
             self.history_radiograph_selected.emit(int(rad_id))
+
+    def _on_delete_history_clicked(self) -> None:
+        item = self.history_list.currentItem()
+        if item is None:
+            return
+        rad_id = int(item.data(Qt.UserRole))
+        reply = QMessageBox.question(
+            self,
+            "Удаление снимка",
+            "Удалить выбранный снимок и все связанные с ним детекции?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            return
+
+        with get_db_session() as db:
+            deleted = crud.delete_radiograph(db, rad_id)
+        if deleted:
+            self.refresh_history()
+            self.history_radiograph_deleted.emit(rad_id)
