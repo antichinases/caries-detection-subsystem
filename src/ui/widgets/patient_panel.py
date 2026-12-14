@@ -48,6 +48,7 @@ class PatientPanel(QWidget):
         self._main_layout.setSpacing(8)
         self._build_patient_group()
         self._build_image_group()
+        self._build_params_group()
         self.refresh_patients()
 
 
@@ -159,3 +160,24 @@ class PatientPanel(QWidget):
         if "modality" in metadata:
             parts.append(f"Модальность: {metadata['modality']}")
         self.metadata_label.setText("\n".join(parts))
+
+    def _build_params_group(self) -> None:
+        group = QGroupBox("Параметры анализа")
+        layout = QVBoxLayout(group)
+
+        self.clahe_checkbox = QCheckBox("Применить CLAHE")
+        self.clahe_checkbox.setChecked(True)
+
+        clip_row = QFormLayout()
+        self.clip_limit_spin = QDoubleSpinBox()
+        self.clip_limit_spin.setRange(0.5, 6.0)
+        self.clip_limit_spin.setSingleStep(0.5)
+        self.clip_limit_spin.setDecimals(1)
+        self.clip_limit_spin.setValue(CLAHE_CLIP_LIMIT)
+        self.clahe_checkbox.toggled.connect(self.clip_limit_spin.setEnabled)
+        clip_row.addRow("clipLimit:", self.clip_limit_spin)
+
+        layout.addWidget(self.clahe_checkbox)
+        layout.addLayout(clip_row)
+        self._params_group_layout = layout
+        self._main_layout.addWidget(group)
