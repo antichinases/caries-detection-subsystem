@@ -130,6 +130,11 @@ class PatientPanel(QWidget):
         self.load_image_btn.clicked.connect(self._on_load_image)
 
         layout.addWidget(self.load_image_btn)
+
+        self.metadata_label = QLabel("Снимок не выбран")
+        self.metadata_label.setWordWrap(True)
+        layout.addWidget(self.metadata_label)
+
         self._image_group_layout = layout
         self._main_layout.addWidget(group)
 
@@ -144,3 +149,13 @@ class PatientPanel(QWidget):
             return
         self._current_image_path = file_path
         self.image_loaded.emit(file_path)
+
+    def set_image_metadata(self, metadata: Dict[str, str]) -> None:
+        """Обновляет текстовый блок метаданных текущего снимка."""
+        fmt = metadata.get("format", "Н/Д")
+        res = metadata.get("resolution", "Н/Д")
+        name = metadata.get("filename", "")
+        parts = [f"Файл: {name}", f"Формат: {fmt} | {res}"]
+        if "modality" in metadata:
+            parts.append(f"Модальность: {metadata['modality']}")
+        self.metadata_label.setText("\n".join(parts))
