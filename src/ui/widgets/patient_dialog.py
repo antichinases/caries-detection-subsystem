@@ -49,3 +49,20 @@ class AddPatientDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         layout.addWidget(self.buttons)
+
+    def accept(self) -> None:
+        """Валидирует поля формы через Pydantic-схему PatientCreate перед закрытием."""
+        qdate = self.birth_date_edit.date()
+        birth = date(qdate.year(), qdate.month(), qdate.day())
+        try:
+            self.patient_data = PatientCreate(
+                full_name=self.full_name_input.text().strip(),
+                medical_card_number=self.card_number_input.text().strip(),
+                birth_date=birth,
+            )
+        except ValidationError as exc:
+            first_error = exc.errors()[0].get("msg", "Проверьте корректность введённых данных.")
+            QMessageBox.warning(self, "Ошибка валидации", first_error)
+            return
+
+        super().accept()
