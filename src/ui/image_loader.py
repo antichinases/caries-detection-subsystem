@@ -48,6 +48,8 @@ def _load_dicom_image(path: Path) -> Tuple[np.ndarray, Dict[str, str]]:
         "format": "DICOM",
         "resolution": f"{width}x{height} px",
         "filename": path.name,
+        "modality": str(getattr(ds, "Modality", "Н/Д")),
+        "study_date": str(getattr(ds, "StudyDate", "Н/Д")),
     }
     return image, metadata
 
@@ -63,3 +65,14 @@ def _apply_dicom_transforms(ds: pydicom.Dataset, pixels: np.ndarray) -> np.ndarr
     if photometric == "MONOCHROME1":
         arr = float(np.max(arr)) - arr
     return arr
+
+
+def load_radiograph_image(image_path: str | Path) -> Tuple[np.ndarray, Dict[str, str]]:
+    """Универсальный загрузчик рентгеновского снимка (PNG/JPG/BMP/DICOM)."""
+    path = Path(image_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Файл снимка не найден: {path}")
+
+    if path.suffix.lower() == ".dcm":
+        return _load_dicom_image(path)
+    return _load_standard_image(path)
