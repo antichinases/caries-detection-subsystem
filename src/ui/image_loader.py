@@ -41,7 +41,8 @@ def _load_dicom_image(path: Path) -> Tuple[np.ndarray, Dict[str, str]]:
     pixels = ds.pixel_array
     if pixels.ndim == 3:
         pixels = pixels[0]
-    image = _normalize_to_uint8(pixels)
+    transformed = _apply_dicom_transforms(ds, pixels)
+    image = _normalize_to_uint8(transformed)
     height, width = image.shape[:2]
     metadata = {
         "format": "DICOM",
@@ -49,3 +50,16 @@ def _load_dicom_image(path: Path) -> Tuple[np.ndarray, Dict[str, str]]:
         "filename": path.name,
     }
     return image, metadata
+
+
+def _apply_dicom_transforms(ds: pydicom.Dataset, pixels: np.ndarray) -> np.ndarray:
+    """Применяет RescaleSlope/Intercept и инверсию для MONOCHROME1."""
+    arr = pixels.astype(np.float32)
+    slope = float(getattr(ds, "RescaleSlope", 1.0))
+    intercept = float(getattr(ds, "RescaleIntercept", 0.0))
+    arr = arr * slope + intercept
+
+    photometric = str(getattr(ds, "PhotometricInterpretation", "")).upper()
+    if photometric == "MONOCHROME1":
+        arr = float(np.max(arr)) - arr
+    return arr
