@@ -32,3 +32,18 @@ class DetectionWorker(QThread):
     progress = pyqtSignal(int, str)
     finished = pyqtSignal(dict)
     error = pyqtSignal(str)
+
+    def run(self) -> None:
+        """Выполняет пайплайн: загрузка -> CLAHE -> инференс ONNX."""
+        original_img, metadata = load_radiograph_image(self.image_path)
+
+        preprocessor = ImagePreprocessor(clip_limit=self.clip_limit)
+        filtered = preprocessor.denoise(original_img)
+        clahe_img = preprocessor.apply_clahe(filtered)
+        input_img = clahe_img if self.apply_clahe else original_img
+        self._last_result = {
+            "original_img": original_img,
+            "clahe_img": clahe_img,
+            "metadata": metadata,
+            "input_img": input_img,
+        }
