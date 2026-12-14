@@ -293,3 +293,22 @@ class PatientPanel(QWidget):
         if deleted:
             self.refresh_history()
             self.history_radiograph_deleted.emit(rad_id)
+
+    def set_current_image_path(self, image_path: Optional[str]) -> None:
+        """Устанавливает текущий путь к открытому снимку."""
+        self._current_image_path = image_path
+
+    def get_analysis_params(self) -> Dict[str, object]:
+        """Возвращает текущие параметры предобработки и инференса."""
+        return {
+            "patient_id": self.current_patient_id(),
+            "image_path": self._current_image_path,
+            "apply_clahe": self.clahe_checkbox.isChecked(),
+            "clip_limit": round(self.clip_limit_spin.value(), 2),
+            "conf_threshold": round(self.conf_slider.value() / 100.0, 2),
+        }
+
+    def reset_image_state(self) -> None:
+        """Сбрасывает выбранный снимок и метаданные."""
+        self._current_image_path = None
+        self.metadata_label.setText("Снимок не выбран")
