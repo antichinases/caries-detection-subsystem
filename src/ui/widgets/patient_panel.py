@@ -246,6 +246,8 @@ class PatientPanel(QWidget):
         self._history_group_layout = layout
         self._main_layout.addWidget(group, stretch=1)
 
+        self.history_list.itemClicked.connect(self._on_history_item_clicked)
+
     def refresh_history(self, patient_id: Optional[int] = None) -> None:
         """Загружает историю снимков выбранного пациента из SQLite."""
         pid = patient_id if patient_id is not None else self.current_patient_id()
@@ -262,3 +264,8 @@ class PatientPanel(QWidget):
             item = QListWidgetItem(f"{dt_str} — {filename}")
             item.setData(Qt.UserRole, rad.id)
             self.history_list.addItem(item)
+
+    def _on_history_item_clicked(self, item: QListWidgetItem) -> None:
+        rad_id = item.data(Qt.UserRole)
+        if rad_id is not None:
+            self.history_radiograph_selected.emit(int(rad_id))
