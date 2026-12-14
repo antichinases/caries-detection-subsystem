@@ -66,6 +66,10 @@ class PatientPanel(QWidget):
         self._patient_group_layout = layout
         self._main_layout.addWidget(group)
 
+        self.add_patient_btn = QPushButton("+ Новый пациент")
+        self.add_patient_btn.clicked.connect(self._on_add_patient)
+        layout.addWidget(self.add_patient_btn)
+
     def _on_search_changed(self, text: str) -> None:
         self.refresh_patients(query=text)
 
@@ -96,3 +100,23 @@ class PatientPanel(QWidget):
             self.patient_combo.setCurrentIndex(target_index)
         self.patient_combo.blockSignals(False)
         self._on_patient_combo_changed(self.patient_combo.currentIndex())
+
+    def _on_add_patient(self) -> None:
+        """Открывает диалог создания пациента и сохраняет запись в SQLite."""
+        dialog = AddPatientDialog(self)
+        if dialog.exec_() != AddPatientDialog.Accepted or dialog.patient_data is None:
+            return
+        try:
+            with get_db_session() as db:
+                created = crud.create_patient(db, dialog.patient_data)
+                created_id = created.id
+        except IntegrityError:
+            QMessageBox.warning(
+                self,
+                "Дубликат карты",
+                "Пациент с таким номером медицинской карты уже существует.",
+            )
+            return
+
+        self.search_input.clear()
+        self.refresh_patients(select_id=created_id)
