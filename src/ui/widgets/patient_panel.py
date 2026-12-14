@@ -49,6 +49,7 @@ class PatientPanel(QWidget):
         self._build_patient_group()
         self._build_image_group()
         self._build_params_group()
+        self._build_action_controls()
         self.refresh_patients()
 
 
@@ -197,3 +198,38 @@ class PatientPanel(QWidget):
         threshold = round(value / 100.0, 2)
         self.conf_label.setText(f"Порог уверенности: {threshold:.2f}")
         self.conf_threshold_changed.emit(threshold)
+
+    def _build_action_controls(self) -> None:
+        self.analyze_btn = QPushButton("Запустить анализ")
+        self.analyze_btn.clicked.connect(self._on_analyze_clicked)
+
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.progress_bar.setTextVisible(True)
+        self.progress_bar.setFormat("Готов к работе")
+
+        self._main_layout.addWidget(self.analyze_btn)
+        self._main_layout.addWidget(self.progress_bar)
+
+    def _on_analyze_clicked(self) -> None:
+        if self.current_patient_id() is None:
+            QMessageBox.warning(self, "Пациент не выбран", "Сначала выберите или добавьте пациента.")
+            return
+        if not self._current_image_path:
+            QMessageBox.warning(self, "Снимок не выбран", "Сначала загрузите рентгеновский снимок.")
+            return
+        self.analyze_requested.emit(self.get_analysis_params())
+
+    def set_analyzing(self, is_running: bool) -> None:
+        """Блокирует кнопку запуска на время фонового инференса."""
+        self.analyze_btn.setEnabled(not is_running)
+        self.load_image_btn.setEnabled(not is_running)
+        if not is_running:
+            self.progress_bar.setValue(0)
+            self.progress_bar.setFormat("Готов к работе")
+
+    def set_progress(self, percent: int, message: str) -> None:
+        """Обновляет индикатор прогресса анализа."""
+        self.progress_bar.setValue(percent)
+        self.progress_bar.setFormat(f"{message} ({percent}%)")
