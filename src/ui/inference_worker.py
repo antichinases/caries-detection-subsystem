@@ -23,6 +23,7 @@ class DetectionWorker(QThread):
         clip_limit: float = CLAHE_CLIP_LIMIT,
         conf_threshold: float = DEFAULT_CONF_THRESHOLD,
         model_path: Path = ONNX_MODEL_PATH,
+        detector: Optional[CariesDetector] = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -31,6 +32,7 @@ class DetectionWorker(QThread):
         self.clip_limit = float(clip_limit)
         self.conf_threshold = float(conf_threshold)
         self.model_path = Path(model_path)
+        self._detector = detector
         self._is_cancelled = False
 
 
@@ -55,7 +57,7 @@ class DetectionWorker(QThread):
             if self._is_cancelled:
                 return
 
-            if not self.model_path.exists():
+            if self._detector is None and not self.model_path.exists():
                 self.error.emit(
                     f"Файл модели не найден: {self.model_path}. "
                     "Поместите обученную модель best.onnx в папку weights/."
@@ -63,7 +65,7 @@ class DetectionWorker(QThread):
                 return
 
             self.progress.emit(65, "Инференс нейросети YOLO11 (ONNX CPU)...")
-            detector = CariesDetector(model_path=self.model_path)
+            detector = self._detector or CariesDetector(model_path=self.model_path)
             start_time = time.perf_counter()
             detections = detector.predict(input_img, conf_thresh=self.conf_threshold)
             elapsed_ms = round((time.perf_counter() - start_time) * 1000.0, 2)
