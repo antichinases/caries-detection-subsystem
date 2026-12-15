@@ -76,3 +76,17 @@ class NegatoscopeView(QGraphicsView):
         self.fitInView(rect, Qt.KeepAspectRatio)
         self._zoom_factor = self.transform().m11()
         self.zoom_changed.emit(self._zoom_factor)
+
+    def zoom_in(self) -> None:
+        """Увеличивает масштаб на один шаг."""
+        self._apply_zoom(self.ZOOM_STEP)
+
+    def zoom_out(self) -> None:
+        """Уменьшает масштаб на один шаг."""
+        self._apply_zoom(1.0 / self.ZOOM_STEP)
+
+    def reset_zoom(self) -> None:
+        """Сбрасывает масштаб к 100% (1:1)."""
+        self.resetTransform()
+        self._zoom_factor = 1.0
+        self.zoom_changed.emit(self._zoom_factor)
