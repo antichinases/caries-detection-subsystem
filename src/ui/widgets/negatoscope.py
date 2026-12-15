@@ -210,7 +210,15 @@ class NegatoscopeWidget(QWidget):
                 continue
 
             color = get_detection_color(int(det.get("class_id", 0)))
-            pen = QPen(color, 2.5)
+            is_selected = (
+                self._selected_detection_id is not None
+                and det.get("id") == self._selected_detection_id
+            )
+            pen = QPen(
+                HIGHLIGHT_COLOR if is_selected else color,
+                4.0 if is_selected else 2.5,
+            )
+
             x1, y1, x2, y2 = det["x1"], det["y1"], det["x2"], det["y2"]
             rect_item = QGraphicsRectItem(x1, y1, x2 - x1, y2 - y1)
             rect_item.setPen(pen)
@@ -225,11 +233,19 @@ class NegatoscopeWidget(QWidget):
             font.setPointSize(9)
             font.setBold(True)
             text_item.setFont(font)
-            text_item.setBrush(QBrush(QColor(0, 0, 0) if int(det.get("class_id", 0)) == 0 else QColor(255, 255, 255)))
+            text_item.setBrush(
+                QBrush(
+                    QColor(0, 0, 0)
+                    if int(det.get("class_id", 0)) == 0
+                    else QColor(255, 255, 255)
+                )
+            )
 
             text_rect = text_item.boundingRect()
             bg_y = max(0.0, y1 - text_rect.height() - 4)
-            bg_item = QGraphicsRectItem(x1, bg_y, text_rect.width() + 8, text_rect.height() + 4)
+            bg_item = QGraphicsRectItem(
+                x1, bg_y, text_rect.width() + 8, text_rect.height() + 4
+            )
             bg_item.setBrush(QBrush(color))
             bg_item.setPen(QPen(Qt.NoPen))
             bg_item.setZValue(11)
@@ -246,4 +262,9 @@ class NegatoscopeWidget(QWidget):
             if det.get("id") == detection_id:
                 det["is_confirmed"] = is_confirmed
                 break
+        self._redraw_detections()
+
+    def highlight_detection(self, detection_id: Optional[int]) -> None:
+        """Подсвечивает выбранную в таблице рамку на негатоскопе."""
+        self._selected_detection_id = detection_id
         self._redraw_detections()
