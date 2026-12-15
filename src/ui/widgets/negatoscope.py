@@ -39,10 +39,29 @@ class NegatoscopeView(QGraphicsView):
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
 
-
     def wheelEvent(self, event: QWheelEvent) -> None:
         """Масштабирование снимка колёсиком мыши относительно позиции курсора."""
         if event.angleDelta().y() > 0:
             self._apply_zoom(self.ZOOM_STEP)
         elif event.angleDelta().y() < 0:
             self._apply_zoom(1.0 / self.ZOOM_STEP)
+
+    def _apply_zoom(self, factor: float) -> None:
+        new_zoom = self._zoom_factor * factor
+        if new_zoom < self.MIN_ZOOM:
+            factor = self.MIN_ZOOM / self._zoom_factor
+            new_zoom = self.MIN_ZOOM
+        elif new_zoom > self.MAX_ZOOM:
+            factor = self.MAX_ZOOM / self._zoom_factor
+            new_zoom = self.MAX_ZOOM
+
+        if abs(factor - 1.0) < 1e-4:
+            return
+
+        self.scale(factor, factor)
+        self._zoom_factor = new_zoom
+        self.zoom_changed.emit(self._zoom_factor)
+
+    def current_zoom(self) -> float:
+        """Возвращает текущий коэффициент масштабирования."""
+        return self._zoom_factor
