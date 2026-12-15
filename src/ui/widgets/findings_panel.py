@@ -47,6 +47,14 @@ class FindingsPanel(QWidget):
         header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
         self._main_layout.addWidget(self.table, stretch=2)
 
+        self.comment_label = QLabel("Комментарий врача:")
+        self.comment_edit = QPlainTextEdit()
+        self.comment_edit.setPlaceholderText("Введите клинический комментарий по снимку...")
+        self.comment_edit.setMaximumHeight(130)
+
+        self._main_layout.addWidget(self.comment_label)
+        self._main_layout.addWidget(self.comment_edit, stretch=1)
+
     def _update_summary(self) -> None:
         visible = self._visible_detections()
         total = len(visible)
@@ -148,3 +156,11 @@ class FindingsPanel(QWidget):
         """Фильтрует строки таблицы по текущему порогу уверенности."""
         self._conf_threshold = float(threshold)
         self._render_table()
+
+    def get_doctor_comment(self) -> str:
+        """Возвращает текст комментария врача."""
+        return self.comment_edit.toPlainText().strip()
+
+    def set_doctor_comment(self, text: str) -> None:
+        """Устанавливает текст комментария врача."""
+        self.comment_edit.setPlainText(text)
