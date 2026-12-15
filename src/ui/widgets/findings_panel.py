@@ -57,3 +57,39 @@ class FindingsPanel(QWidget):
 
     def _visible_detections(self) -> List[Dict]:
         return [d for d in self._detections if float(d.get("confidence", 0.0)) >= self._conf_threshold]
+
+    def set_detections(self, detections: List[Dict]) -> None:
+        """Загружает список детекций и заполняет таблицу находок."""
+        self._detections = list(detections)
+        self._render_table()
+
+    def _render_table(self) -> None:
+        visible = self._visible_detections()
+        self.table.setRowCount(len(visible))
+
+        for row, det in enumerate(visible):
+            det_id = int(det["id"])
+
+            idx_item = QTableWidgetItem(str(row + 1))
+            idx_item.setData(Qt.UserRole, det_id)
+            idx_item.setTextAlignment(Qt.AlignCenter)
+
+            label_item = QTableWidgetItem(str(det["label"]))
+            conf_item = QTableWidgetItem(f"{float(det['confidence']):.2f}")
+            conf_item.setTextAlignment(Qt.AlignCenter)
+
+            status_item = self._create_status_item(det.get("is_confirmed"))
+
+            self.table.setItem(row, 0, idx_item)
+            self.table.setItem(row, 1, label_item)
+            self.table.setItem(row, 2, conf_item)
+            self.table.setItem(row, 3, status_item)
+            self.table.setCellWidget(row, 4, self._create_actions_widget(det_id))
+
+        self._update_summary()
+
+    def _create_status_item(self, is_confirmed: Optional[bool]) -> QTableWidgetItem:
+        return QTableWidgetItem("Ожидает")
+
+    def _create_actions_widget(self, detection_id: int) -> QWidget:
+        return QWidget()
