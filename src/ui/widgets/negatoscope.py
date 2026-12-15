@@ -130,6 +130,14 @@ class NegatoscopeWidget(QWidget):
         self.reset_zoom_btn = QPushButton("100%")
         self.reset_zoom_btn.clicked.connect(self.view.reset_zoom)
 
+        self._original_pixmap: Optional[QPixmap] = None
+        self._clahe_pixmap: Optional[QPixmap] = None
+        self._pixmap_item: Optional[QGraphicsPixmapItem] = None
+        self._detections: List[Dict] = []
+        self._overlay_items: List = []
+        self._selected_detection_id: Optional[int] = None
+        self._conf_threshold: float = 0.0
+
         toolbar = QHBoxLayout()
         toolbar.addWidget(self.orig_btn)
         toolbar.addWidget(self.clahe_btn)
@@ -143,3 +151,9 @@ class NegatoscopeWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.addLayout(toolbar)
         layout.addWidget(self.view)
+
+    def set_images(self, original_pixmap: QPixmap, clahe_pixmap: Optional[QPixmap] = None) -> None:
+        """Устанавливает слои «Оригинал» и «CLAHE» и отображает снимок на сцене."""
+        self._original_pixmap = original_pixmap
+        self._clahe_pixmap = clahe_pixmap or original_pixmap
+        self._update_displayed_layer(fit_view=True)
