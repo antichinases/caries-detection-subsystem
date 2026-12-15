@@ -38,3 +38,11 @@ class NegatoscopeView(QGraphicsView):
         self.setRenderHint(QPainter.SmoothPixmapTransform, True)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
+
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        """Масштабирование снимка колёсиком мыши относительно позиции курсора."""
+        if event.angleDelta().y() > 0:
+            self._apply_zoom(self.ZOOM_STEP)
+        elif event.angleDelta().y() < 0:
+            self._apply_zoom(1.0 / self.ZOOM_STEP)
