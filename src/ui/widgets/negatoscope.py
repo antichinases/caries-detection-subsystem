@@ -38,6 +38,7 @@ class NegatoscopeView(QGraphicsView):
         self.setRenderHint(QPainter.SmoothPixmapTransform, True)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
+        self.setDragMode(QGraphicsView.ScrollHandDrag)
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         """Масштабирование снимка колёсиком мыши относительно позиции курсора."""
@@ -65,3 +66,13 @@ class NegatoscopeView(QGraphicsView):
     def current_zoom(self) -> float:
         """Возвращает текущий коэффициент масштабирования."""
         return self._zoom_factor
+
+    def fit_to_view(self) -> None:
+        """Вписывает снимок целиком в видимую область негатоскопа."""
+        rect = self._scene.itemsBoundingRect()
+        if rect.isNull():
+            return
+        self.resetTransform()
+        self.fitInView(rect, Qt.KeepAspectRatio)
+        self._zoom_factor = self.transform().m11()
+        self.zoom_changed.emit(self._zoom_factor)
