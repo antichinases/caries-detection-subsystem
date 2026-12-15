@@ -95,3 +95,10 @@ class MainWindow(QMainWindow):
         about_action = QAction("О программе", self)
         about_action.triggered.connect(self._show_about_dialog)
         help_menu.addAction(about_action)
+
+    def _show_about_dialog(self) -> None:
+        QMessageBox.about(
+            self,
+            "О программе",
+            "<h3>СППР диагностики кариеса</h3>",
+        )
