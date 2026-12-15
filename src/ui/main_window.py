@@ -127,6 +127,8 @@ class MainWindow(QMainWindow):
     def _connect_signals(self) -> None:
         self.patient_panel.image_loaded.connect(self._on_image_loaded)
         self.patient_panel.analyze_requested.connect(self._on_analyze_requested)
+        self.patient_panel.history_radiograph_selected.connect(self._on_history_radiograph_selected)
+        self.patient_panel.history_radiograph_deleted.connect(self._on_history_radiograph_deleted)
 
     def _display_image_file(self, image_path: str, clip_limit: float) -> None:
         original_img, metadata = load_radiograph_image(image_path)
@@ -227,3 +229,37 @@ class MainWindow(QMainWindow):
         self.inference_time_label.setText(f"Время инференса: {elapsed_ms:.1f} мс")
         self.model_status_label.setText(f"Модель: {ONNX_MODEL_PATH.name} (CPU)")
         self.statusBar().showMessage(f"Анализ завершён: найдено очагов — {len(det_dicts)}", 5000)
+
+    def _on_history_radiograph_selected(self, radiograph_id: int) -> None:
+        with get_db_session() as db:
+            rad = crud.get_radiograph(db, radiograph_id)
+        if rad is None:
+            return
+        if not Path(rad.image_path).exists():
+            QMessageBox.warning(
+                self,
+                "Файл не найден",
+                f"Файл снимка не найден на диске:\n{rad.image_path}",
+            )
+            return
+
+        self._current_radiograph_id = rad.id
+        self.patient_panel.set_current_image_path(rad.image_path)
+        self._display_image_file(rad.image_path, rad.clahe_clip_limit)
+
+        det_dicts = self._detections_to_dicts(rad.detections)
+        self.negatoscope.set_conf_threshold(rad.conf_threshold)
+        self.negatoscope.set_detections(det_dicts)
+        self.findings_panel.set_conf_threshold(rad.conf_threshold)
+        self.findings_panel.set_detections(det_dicts)
+
+        if rad.inference_time_ms is not None:
+            self.inference_time_label.setText(f"Время инференса: {rad.inference_time_ms:.1f} мс")
+        self.statusBar().showMessage(f"Открыт снимок #{rad.id} из истории пациента", 4000)
+
+    def _on_history_radiograph_deleted(self, radiograph_id: int) -> None:
+        if self._current_radiograph_id == radiograph_id:
+            self._current_radiograph_id = None
+            self.negatoscope.clear_scene()
+            self.findings_panel.clear()
+            self.patient_panel.reset_image_state()
