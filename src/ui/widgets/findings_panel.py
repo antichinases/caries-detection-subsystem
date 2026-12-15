@@ -143,3 +143,8 @@ class FindingsPanel(QWidget):
         det_id = idx_item.data(Qt.UserRole)
         if det_id is not None:
             self.detection_selected.emit(int(det_id))
+
+    def set_conf_threshold(self, threshold: float) -> None:
+        """Фильтрует строки таблицы по текущему порогу уверенности."""
+        self._conf_threshold = float(threshold)
+        self._render_table()
