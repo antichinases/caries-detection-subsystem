@@ -129,6 +129,7 @@ class MainWindow(QMainWindow):
         self.patient_panel.analyze_requested.connect(self._on_analyze_requested)
         self.patient_panel.history_radiograph_selected.connect(self._on_history_radiograph_selected)
         self.patient_panel.history_radiograph_deleted.connect(self._on_history_radiograph_deleted)
+        self.findings_panel.detection_status_changed.connect(self._on_detection_status_changed)
 
     def _display_image_file(self, image_path: str, clip_limit: float) -> None:
         original_img, metadata = load_radiograph_image(image_path)
@@ -263,3 +264,12 @@ class MainWindow(QMainWindow):
             self.negatoscope.clear_scene()
             self.findings_panel.clear()
             self.patient_panel.reset_image_state()
+
+    def _on_detection_status_changed(self, detection_id: int, is_confirmed: bool) -> None:
+        with get_db_session() as db:
+            crud.update_detection_confirmation(db, detection_id, is_confirmed)
+
+        self.negatoscope.update_detection_status(detection_id, is_confirmed)
+        self.findings_panel.update_detection_status(detection_id, is_confirmed)
+        status_text = "подтверждён" if is_confirmed else "отклонён как артефакт"
+        self.statusBar().showMessage(f"Очаг #{detection_id} {status_text}", 3000)
