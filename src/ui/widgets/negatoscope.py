@@ -158,6 +158,8 @@ class NegatoscopeWidget(QWidget):
         layout.addLayout(toolbar)
         layout.addWidget(self.view)
 
+        self.clear_scene()
+
     def set_images(self, original_pixmap: QPixmap, clahe_pixmap: Optional[QPixmap] = None) -> None:
         """Устанавливает слои «Оригинал» и «CLAHE» и отображает снимок на сцене."""
         self._original_pixmap = original_pixmap
@@ -276,3 +278,18 @@ class NegatoscopeWidget(QWidget):
         """Фильтрует отображаемые на негатоскопе рамки по порогу уверенности."""
         self._conf_threshold = float(threshold)
         self._redraw_detections()
+
+    def clear_scene(self) -> None:
+        """Очищает негатоскоп и выводит заглушку «Снимок не загружен»."""
+        self._original_pixmap = None
+        self._clahe_pixmap = None
+        self._pixmap_item = None
+        self._detections.clear()
+        self._overlay_items.clear()
+        self._selected_detection_id = None
+
+        scene = self.view.scene()
+        scene.clear()
+        placeholder = scene.addSimpleText("Снимок не загружен")
+        placeholder.setBrush(QBrush(QColor(130, 130, 130)))
+        self.view.reset_zoom()
