@@ -46,6 +46,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.splitter)
 
         self._setup_menu()
+        self._setup_statusbar()
 
     def _setup_menu(self) -> None:
         menu_bar = self.menuBar()
@@ -101,4 +102,23 @@ class MainWindow(QMainWindow):
             self,
             "О программе",
             "<h3>СППР диагностики кариеса</h3>",
+        )
+
+    def _setup_statusbar(self) -> None:
+        status = self.statusBar()
+        model_text = (
+            f"Модель: {ONNX_MODEL_PATH.name} (CPU)"
+            if ONNX_MODEL_PATH.exists()
+            else f"Модель: {ONNX_MODEL_PATH.name} не найдена"
+        )
+        self.model_status_label = QLabel(model_text)
+        self.inference_time_label = QLabel("Время инференса: —")
+        self.zoom_status_label = QLabel("Масштаб: 100%")
+
+        status.addPermanentWidget(self.model_status_label)
+        status.addPermanentWidget(self.inference_time_label)
+        status.addPermanentWidget(self.zoom_status_label)
+
+        self.negatoscope.zoom_changed.connect(
+            lambda factor: self.zoom_status_label.setText(f"Масштаб: {int(round(factor * 100))}%")
         )
