@@ -44,3 +44,54 @@ class MainWindow(QMainWindow):
         self.splitter.addWidget(self.findings_panel)
         self.splitter.setSizes([290, 720, 350])
         self.setCentralWidget(self.splitter)
+
+        self._setup_menu()
+
+    def _setup_menu(self) -> None:
+        menu_bar = self.menuBar()
+
+        file_menu = menu_bar.addMenu("Файл")
+        open_action = QAction("Открыть снимок...", self)
+        open_action.setShortcut(QKeySequence("Ctrl+O"))
+        open_action.triggered.connect(self.patient_panel._on_load_image)
+
+        add_patient_action = QAction("Добавить пациента...", self)
+        add_patient_action.setShortcut(QKeySequence("Ctrl+N"))
+        add_patient_action.triggered.connect(self.patient_panel._on_add_patient)
+
+        exit_action = QAction("Выход", self)
+        exit_action.setShortcut(QKeySequence("Ctrl+Q"))
+        exit_action.triggered.connect(self.close)
+
+        file_menu.addAction(open_action)
+        file_menu.addAction(add_patient_action)
+        file_menu.addSeparator()
+        file_menu.addAction(exit_action)
+
+        view_menu = menu_bar.addMenu("Вид")
+        zoom_in_action = QAction("Приблизить", self)
+        zoom_in_action.setShortcut(QKeySequence("Ctrl++"))
+        zoom_in_action.triggered.connect(self.negatoscope.view.zoom_in)
+
+        zoom_out_action = QAction("Отдалить", self)
+        zoom_out_action.setShortcut(QKeySequence("Ctrl+-"))
+        zoom_out_action.triggered.connect(self.negatoscope.view.zoom_out)
+
+        fit_action = QAction("По размеру окна", self)
+        fit_action.setShortcut(QKeySequence("Ctrl+0"))
+        fit_action.triggered.connect(self.negatoscope.view.fit_to_view)
+
+        toggle_overlay_action = QAction("Показать/скрыть разметку ИИ", self)
+        toggle_overlay_action.setShortcut(QKeySequence("Ctrl+R"))
+        toggle_overlay_action.triggered.connect(self.negatoscope.toggle_overlay)
+
+        view_menu.addAction(zoom_in_action)
+        view_menu.addAction(zoom_out_action)
+        view_menu.addAction(fit_action)
+        view_menu.addSeparator()
+        view_menu.addAction(toggle_overlay_action)
+
+        help_menu = menu_bar.addMenu("Справка")
+        about_action = QAction("О программе", self)
+        about_action.triggered.connect(self._show_about_dialog)
+        help_menu.addAction(about_action)
