@@ -30,3 +30,17 @@ class FindingsPanel(QWidget):
         self._conf_threshold: float = 0.0
         self._main_layout = QVBoxLayout(self)
         self._main_layout.setSpacing(8)
+        self.summary_label = QLabel("Найдено: 0 | Подтверждено: 0 | Отклонено: 0")
+        self._main_layout.addWidget(self.summary_label)
+
+    def _update_summary(self) -> None:
+        visible = self._visible_detections()
+        total = len(visible)
+        confirmed = sum(1 for d in visible if d.get("is_confirmed") is True)
+        rejected = sum(1 for d in visible if d.get("is_confirmed") is False)
+        self.summary_label.setText(
+            f"Найдено: {total} | Подтверждено: {confirmed} | Отклонено: {rejected}"
+        )
+
+    def _visible_detections(self) -> List[Dict]:
+        return [d for d in self._detections if float(d.get("confidence", 0.0)) >= self._conf_threshold]
