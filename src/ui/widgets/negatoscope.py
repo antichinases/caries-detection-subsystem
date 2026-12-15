@@ -206,6 +206,9 @@ class NegatoscopeWidget(QWidget):
 
         scene = self.view.scene()
         for det in self._detections:
+            if float(det.get("confidence", 0.0)) < self._conf_threshold:
+                continue
+
             if det.get("is_confirmed") is False:
                 continue
 
@@ -267,4 +270,9 @@ class NegatoscopeWidget(QWidget):
     def highlight_detection(self, detection_id: Optional[int]) -> None:
         """Подсвечивает выбранную в таблице рамку на негатоскопе."""
         self._selected_detection_id = detection_id
+        self._redraw_detections()
+
+    def set_conf_threshold(self, threshold: float) -> None:
+        """Фильтрует отображаемые на негатоскопе рамки по порогу уверенности."""
+        self._conf_threshold = float(threshold)
         self._redraw_detections()
