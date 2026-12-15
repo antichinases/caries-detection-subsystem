@@ -126,6 +126,7 @@ class MainWindow(QMainWindow):
 
     def _connect_signals(self) -> None:
         self.patient_panel.image_loaded.connect(self._on_image_loaded)
+        self.patient_panel.analyze_requested.connect(self._on_analyze_requested)
 
     def _display_image_file(self, image_path: str, clip_limit: float) -> None:
         original_img, metadata = load_radiograph_image(image_path)
@@ -149,3 +150,27 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"Загружен снимок: {Path(image_path).name}", 4000)
         except Exception as exc:
             QMessageBox.warning(self, "Ошибка загрузки снимка", str(exc))
+
+    def _on_analyze_requested(self, params: Dict[str, object]) -> None:
+        if self._worker is not None and self._worker.isRunning():
+            return
+
+        self._pending_params = params
+        self.patient_panel.set_analyzing(True)
+        self._worker = DetectionWorker(
+            image_path=str(params["image_path"]),
+            apply_clahe=bool(params["apply_clahe"]),
+            clip_limit=float(params["clip_limit"]),
+            conf_threshold=float(params["conf_threshold"]),
+            detector=self._cached_detector,
+            parent=self,
+        )
+        self._worker.progress.connect(self.patient_panel.set_progress)
+        self._worker.finished.connect(self._on_analysis_finished)
+        self._worker.error.connect(self._on_analysis_error)
+        self._worker.start()
+
+    def _on_analysis_error(self, message: str) -> None:
+        self.patient_panel.set_analyzing(False)
+        self.statusBar().showMessage(message, 6000)
+        QMessageBox.warning(self, "Анализ не выполнен", message)
