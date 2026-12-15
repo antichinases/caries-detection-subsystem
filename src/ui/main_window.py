@@ -276,3 +276,10 @@ class MainWindow(QMainWindow):
         self.findings_panel.update_detection_status(detection_id, is_confirmed)
         status_text = "подтверждён" if is_confirmed else "отклонён как артефакт"
         self.statusBar().showMessage(f"Очаг #{detection_id} {status_text}", 3000)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Безопасно останавливает фоновый поток инференса перед закрытием приложения."""
+        if self._worker is not None and self._worker.isRunning():
+            self._worker.request_cancel()
+            self._worker.wait(3000)
+        event.accept()
