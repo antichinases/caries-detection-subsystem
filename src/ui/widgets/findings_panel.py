@@ -122,3 +122,15 @@ class FindingsPanel(QWidget):
                 det["is_confirmed"] = is_confirmed
                 break
         self._render_table()
+
+    def _create_status_item(self, is_confirmed: Optional[bool]) -> QTableWidgetItem:
+        if is_confirmed is True:
+            item = QTableWidgetItem("Подтверждён")
+            item.setForeground(CONFIRMED_TEXT_COLOR)
+        elif is_confirmed is False:
+            item = QTableWidgetItem("Артефакт")
+            item.setForeground(DEEP_CARIES_COLOR)
+        else:
+            item = QTableWidgetItem("Ожидает")
+        item.setTextAlignment(Qt.AlignCenter)
+        return item
