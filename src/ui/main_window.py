@@ -130,6 +130,9 @@ class MainWindow(QMainWindow):
         self.patient_panel.history_radiograph_selected.connect(self._on_history_radiograph_selected)
         self.patient_panel.history_radiograph_deleted.connect(self._on_history_radiograph_deleted)
         self.findings_panel.detection_status_changed.connect(self._on_detection_status_changed)
+        self.findings_panel.detection_selected.connect(self.negatoscope.highlight_detection)
+        self.patient_panel.conf_threshold_changed.connect(self.negatoscope.set_conf_threshold)
+        self.patient_panel.conf_threshold_changed.connect(self.findings_panel.set_conf_threshold)
 
     def _display_image_file(self, image_path: str, clip_limit: float) -> None:
         original_img, metadata = load_radiograph_image(image_path)
