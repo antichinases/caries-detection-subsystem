@@ -90,3 +90,56 @@ class NegatoscopeView(QGraphicsView):
         self.resetTransform()
         self._zoom_factor = 1.0
         self.zoom_changed.emit(self._zoom_factor)
+
+class NegatoscopeWidget(QWidget):
+    """Центральный виджет негатоскопа с панелью слоёв, масштабом и разметкой ИИ."""
+
+    zoom_changed = pyqtSignal(float)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.view = NegatoscopeView(self)
+        self.view.zoom_changed.connect(self.zoom_changed.emit)
+
+        self.orig_btn = QPushButton("Оригинал")
+        self.orig_btn.setCheckable(True)
+
+        self.clahe_btn = QPushButton("CLAHE")
+        self.clahe_btn.setCheckable(True)
+        self.clahe_btn.setChecked(True)
+
+        self._layer_group = QButtonGroup(self)
+        self._layer_group.setExclusive(True)
+        self._layer_group.addButton(self.orig_btn)
+        self._layer_group.addButton(self.clahe_btn)
+
+        self.overlay_checkbox = QCheckBox("Разметка ИИ")
+        self.overlay_checkbox.setChecked(True)
+
+        self.zoom_in_btn = QPushButton("+")
+        self.zoom_in_btn.setFixedWidth(30)
+        self.zoom_in_btn.clicked.connect(self.view.zoom_in)
+
+        self.zoom_out_btn = QPushButton("-")
+        self.zoom_out_btn.setFixedWidth(30)
+        self.zoom_out_btn.clicked.connect(self.view.zoom_out)
+
+        self.fit_btn = QPushButton("По окну")
+        self.fit_btn.clicked.connect(self.view.fit_to_view)
+
+        self.reset_zoom_btn = QPushButton("100%")
+        self.reset_zoom_btn.clicked.connect(self.view.reset_zoom)
+
+        toolbar = QHBoxLayout()
+        toolbar.addWidget(self.orig_btn)
+        toolbar.addWidget(self.clahe_btn)
+        toolbar.addWidget(self.overlay_checkbox)
+        toolbar.addStretch(1)
+        toolbar.addWidget(self.zoom_in_btn)
+        toolbar.addWidget(self.zoom_out_btn)
+        toolbar.addWidget(self.fit_btn)
+        toolbar.addWidget(self.reset_zoom_btn)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(toolbar)
+        layout.addWidget(self.view)
