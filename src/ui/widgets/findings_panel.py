@@ -111,3 +111,14 @@ class FindingsPanel(QWidget):
         layout.addWidget(confirm_btn)
         layout.addWidget(reject_btn)
         return container
+
+    def _emit_status(self, detection_id: int, is_confirmed: bool) -> None:
+        self.detection_status_changed.emit(detection_id, is_confirmed)
+
+    def update_detection_status(self, detection_id: int, is_confirmed: Optional[bool]) -> None:
+        """Обновляет статус подтверждения очага в таблице и счётчике."""
+        for det in self._detections:
+            if int(det["id"]) == detection_id:
+                det["is_confirmed"] = is_confirmed
+                break
+        self._render_table()
