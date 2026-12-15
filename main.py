@@ -1,5 +1,6 @@
 import sys
 
+import onnxruntime
 from PyQt5.QtWidgets import QApplication
 
 from src.database import init_db
