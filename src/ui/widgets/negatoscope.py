@@ -186,3 +186,31 @@ class NegatoscopeWidget(QWidget):
     def toggle_overlay(self) -> None:
         """Переключает видимость слоя разметки ИИ (используется и горячей клавишей Ctrl+R)."""
         self.overlay_checkbox.setChecked(not self.overlay_checkbox.isChecked())
+
+    def set_detections(self, detections: List[Dict]) -> None:
+        """Обновляет список детекций и перерисовывает разметку на снимке."""
+        self._detections = list(detections)
+        self._selected_detection_id = None
+        self._redraw_detections()
+
+    def _clear_overlay_items(self) -> None:
+        scene = self.view.scene()
+        for item in self._overlay_items:
+            scene.removeItem(item)
+        self._overlay_items.clear()
+
+    def _redraw_detections(self) -> None:
+        self._clear_overlay_items()
+        if self._pixmap_item is None or not self.overlay_checkbox.isChecked():
+            return
+
+        scene = self.view.scene()
+        for det in self._detections:
+            color = get_detection_color(int(det.get("class_id", 0)))
+            pen = QPen(color, 2.5)
+            x1, y1, x2, y2 = det["x1"], det["y1"], det["x2"], det["y2"]
+            rect_item = QGraphicsRectItem(x1, y1, x2 - x1, y2 - y1)
+            rect_item.setPen(pen)
+            rect_item.setZValue(10)
+            scene.addItem(rect_item)
+            self._overlay_items.append(rect_item)
