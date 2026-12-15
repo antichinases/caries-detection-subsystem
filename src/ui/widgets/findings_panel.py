@@ -164,3 +164,10 @@ class FindingsPanel(QWidget):
     def set_doctor_comment(self, text: str) -> None:
         """Устанавливает текст комментария врача."""
         self.comment_edit.setPlainText(text)
+
+    def clear(self) -> None:
+        """Очищает таблицу находок, счётчик и комментарий врача."""
+        self._detections.clear()
+        self.table.setRowCount(0)
+        self.comment_edit.clear()
+        self._update_summary()
