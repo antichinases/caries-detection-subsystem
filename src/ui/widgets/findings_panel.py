@@ -38,6 +38,7 @@ class FindingsPanel(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.cellClicked.connect(self._on_row_clicked)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.Stretch)
@@ -134,3 +135,11 @@ class FindingsPanel(QWidget):
             item = QTableWidgetItem("Ожидает")
         item.setTextAlignment(Qt.AlignCenter)
         return item
+
+    def _on_row_clicked(self, row: int, _column: int) -> None:
+        idx_item = self.table.item(row, 0)
+        if idx_item is None:
+            return
+        det_id = idx_item.data(Qt.UserRole)
+        if det_id is not None:
+            self.detection_selected.emit(int(det_id))
