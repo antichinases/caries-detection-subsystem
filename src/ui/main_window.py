@@ -47,6 +47,7 @@ class MainWindow(QMainWindow):
 
         self._setup_menu()
         self._setup_statusbar()
+        self._connect_signals()
 
     def _setup_menu(self) -> None:
         menu_bar = self.menuBar()
@@ -122,3 +123,29 @@ class MainWindow(QMainWindow):
         self.negatoscope.zoom_changed.connect(
             lambda factor: self.zoom_status_label.setText(f"Масштаб: {int(round(factor * 100))}%")
         )
+
+    def _connect_signals(self) -> None:
+        self.patient_panel.image_loaded.connect(self._on_image_loaded)
+
+    def _display_image_file(self, image_path: str, clip_limit: float) -> None:
+        original_img, metadata = load_radiograph_image(image_path)
+        preprocessor = ImagePreprocessor(clip_limit=clip_limit)
+        clahe_img = preprocessor.apply_clahe(preprocessor.denoise(original_img))
+
+        self.patient_panel.set_image_metadata(metadata)
+        self.negatoscope.set_images(
+            numpy_to_qpixmap(original_img),
+            numpy_to_qpixmap(clahe_img),
+        )
+
+    def _on_image_loaded(self, image_path: str) -> None:
+        try:
+            params = self.patient_panel.get_analysis_params()
+            self._display_image_file(image_path, float(params["clip_limit"]))
+            self._current_radiograph_id = None
+            self.findings_panel.clear()
+            self.negatoscope.set_detections([])
+            self.inference_time_label.setText("Время инференса: —")
+            self.statusBar().showMessage(f"Загружен снимок: {Path(image_path).name}", 4000)
+        except Exception as exc:
+            QMessageBox.warning(self, "Ошибка загрузки снимка", str(exc))
