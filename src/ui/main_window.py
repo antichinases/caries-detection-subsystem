@@ -174,3 +174,56 @@ class MainWindow(QMainWindow):
         self.patient_panel.set_analyzing(False)
         self.statusBar().showMessage(message, 6000)
         QMessageBox.warning(self, "Анализ не выполнен", message)
+
+    @staticmethod
+    def _detections_to_dicts(detections) -> List[Dict]:
+        return [
+            {
+                "id": d.id,
+                "class_id": d.class_id,
+                "label": d.label,
+                "x1": d.x1,
+                "y1": d.y1,
+                "x2": d.x2,
+                "y2": d.y2,
+                "confidence": d.confidence,
+                "is_confirmed": d.is_confirmed,
+            }
+            for d in detections
+        ]
+
+    def _on_analysis_finished(self, result: Dict) -> None:
+        self.patient_panel.set_analyzing(False)
+        self._cached_detector = result.get("detector")
+        elapsed_ms = float(result["inference_time_ms"])
+
+        params = self._pending_params
+        with get_db_session() as db:
+            rad = crud.create_radiograph(
+                db,
+                RadiographCreate(
+                    patient_id=int(params["patient_id"]),
+                    image_path=str(params["image_path"]),
+                    clahe_applied=bool(params["apply_clahe"]),
+                    clahe_clip_limit=float(params["clip_limit"]),
+                    conf_threshold=float(params["conf_threshold"]),
+                    inference_time_ms=elapsed_ms,
+                ),
+            )
+            saved_detections = crud.bulk_create_detections(db, rad.id, result["detections"])
+            rad_id = rad.id
+
+        det_dicts = self._detections_to_dicts(saved_detections)
+        self._current_radiograph_id = rad_id
+        self.negatoscope.set_images(
+            numpy_to_qpixmap(result["original_img"]),
+            numpy_to_qpixmap(result["clahe_img"]),
+        )
+        self.negatoscope.set_conf_threshold(float(params["conf_threshold"]))
+        self.negatoscope.set_detections(det_dicts)
+        self.findings_panel.set_conf_threshold(float(params["conf_threshold"]))
+        self.findings_panel.set_detections(det_dicts)
+        self.patient_panel.refresh_history()
+        self.inference_time_label.setText(f"Время инференса: {elapsed_ms:.1f} мс")
+        self.model_status_label.setText(f"Модель: {ONNX_MODEL_PATH.name} (CPU)")
+        self.statusBar().showMessage(f"Анализ завершён: найдено очагов — {len(det_dicts)}", 5000)
