@@ -91,6 +91,7 @@ class NegatoscopeView(QGraphicsView):
         self._zoom_factor = 1.0
         self.zoom_changed.emit(self._zoom_factor)
 
+
 class NegatoscopeWidget(QWidget):
     """Центральный виджет негатоскопа с панелью слоёв, масштабом и разметкой ИИ."""
 
@@ -138,6 +139,9 @@ class NegatoscopeWidget(QWidget):
         self._selected_detection_id: Optional[int] = None
         self._conf_threshold: float = 0.0
 
+        self.orig_btn.clicked.connect(lambda: self._update_displayed_layer(fit_view=False))
+        self.clahe_btn.clicked.connect(lambda: self._update_displayed_layer(fit_view=False))
+
         toolbar = QHBoxLayout()
         toolbar.addWidget(self.orig_btn)
         toolbar.addWidget(self.clahe_btn)
@@ -157,3 +161,22 @@ class NegatoscopeWidget(QWidget):
         self._original_pixmap = original_pixmap
         self._clahe_pixmap = clahe_pixmap or original_pixmap
         self._update_displayed_layer(fit_view=True)
+
+    def _update_displayed_layer(self, fit_view: bool = False) -> None:
+        pixmap = self._clahe_pixmap if self.clahe_btn.isChecked() else self._original_pixmap
+        if pixmap is None or pixmap.isNull():
+            return
+
+        scene = self.view.scene()
+        if self._pixmap_item is None:
+            scene.clear()
+            self._overlay_items.clear()
+            self._pixmap_item = scene.addPixmap(pixmap)
+            self._pixmap_item.setZValue(0)
+            scene.setSceneRect(0, 0, pixmap.width(), pixmap.height())
+            self._redraw_detections()
+        else:
+            self._pixmap_item.setPixmap(pixmap)
+
+        if fit_view:
+            self.view.fit_to_view()
