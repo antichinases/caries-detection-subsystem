@@ -142,6 +142,8 @@ class NegatoscopeWidget(QWidget):
         self.orig_btn.clicked.connect(lambda: self._update_displayed_layer(fit_view=False))
         self.clahe_btn.clicked.connect(lambda: self._update_displayed_layer(fit_view=False))
 
+        self.overlay_checkbox.toggled.connect(lambda _: self._redraw_detections())
+
         toolbar = QHBoxLayout()
         toolbar.addWidget(self.orig_btn)
         toolbar.addWidget(self.clahe_btn)
@@ -180,3 +182,7 @@ class NegatoscopeWidget(QWidget):
 
         if fit_view:
             self.view.fit_to_view()
+
+    def toggle_overlay(self) -> None:
+        """Переключает видимость слоя разметки ИИ (используется и горячей клавишей Ctrl+R)."""
+        self.overlay_checkbox.setChecked(not self.overlay_checkbox.isChecked())
