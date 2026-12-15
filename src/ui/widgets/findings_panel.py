@@ -93,3 +93,21 @@ class FindingsPanel(QWidget):
 
     def _create_actions_widget(self, detection_id: int) -> QWidget:
         return QWidget()
+
+    def _create_actions_widget(self, detection_id: int) -> QWidget:
+        container = QWidget()
+        layout = QHBoxLayout(container)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(4)
+
+        confirm_btn = QPushButton("Подтв.")
+        confirm_btn.setToolTip("Подтвердить очаг кариеса")
+        confirm_btn.clicked.connect(lambda _, did=detection_id: self._emit_status(did, True))
+
+        reject_btn = QPushButton("Откл.")
+        reject_btn.setToolTip("Отклонить как артефакт (скрыть рамку)")
+        reject_btn.clicked.connect(lambda _, did=detection_id: self._emit_status(did, False))
+
+        layout.addWidget(confirm_btn)
+        layout.addWidget(reject_btn)
+        return container
