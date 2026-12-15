@@ -206,6 +206,9 @@ class NegatoscopeWidget(QWidget):
 
         scene = self.view.scene()
         for det in self._detections:
+            if det.get("is_confirmed") is False:
+                continue
+
             color = get_detection_color(int(det.get("class_id", 0)))
             pen = QPen(color, 2.5)
             x1, y1, x2, y2 = det["x1"], det["y1"], det["x2"], det["y2"]
@@ -237,3 +240,11 @@ class NegatoscopeWidget(QWidget):
             scene.addItem(bg_item)
             scene.addItem(text_item)
             self._overlay_items.extend([bg_item, text_item])
+
+    def update_detection_status(self, detection_id: int, is_confirmed: Optional[bool]) -> None:
+        """Обновляет статус подтверждения очага и перерисовывает сцену."""
+        for det in self._detections:
+            if det.get("id") == detection_id:
+                det["is_confirmed"] = is_confirmed
+                break
+        self._redraw_detections()
