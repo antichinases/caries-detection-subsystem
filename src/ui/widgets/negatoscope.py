@@ -218,15 +218,14 @@ class NegatoscopeWidget(QWidget):
             scene.addItem(rect_item)
             self._overlay_items.append(rect_item)
 
-            label_text = f"{det['label']} {det['confidence']:.2f}"
+            suffix = " ✓" if det.get("is_confirmed") is True else ""
+            label_text = f"{det['label']} {det['confidence']:.2f}{suffix}"
             text_item = QGraphicsSimpleTextItem(label_text)
             font = QFont()
             font.setPointSize(9)
             font.setBold(True)
             text_item.setFont(font)
-            text_item.setBrush(
-                QBrush(QColor(0, 0, 0) if int(det.get("class_id", 0)) == 0 else QColor(255, 255, 255))
-            )
+            text_item.setBrush(QBrush(QColor(0, 0, 0) if int(det.get("class_id", 0)) == 0 else QColor(255, 255, 255)))
 
             text_rect = text_item.boundingRect()
             bg_y = max(0.0, y1 - text_rect.height() - 4)
