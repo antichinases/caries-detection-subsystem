@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from src.ui.image_loader import is_supported_image, load_radiograph_image
+from src.ui.image_loader import _apply_dicom_transforms, _normalize_to_uint8
 from src.preprocessing.filters import ImagePreprocessor
 
 
@@ -35,3 +36,21 @@ def test_image_loader_cyrillic_path_and_extensions(tmp_path):
     assert is_supported_image("scan.dcm") is True
     assert is_supported_image("scan.PNG") is True
     assert is_supported_image("document.txt") is False
+
+def test_dicom_normalization_and_monochrome1():
+    """Проверяет нормализацию 16-bit массива, константный массив и инверсию MONOCHROME1."""
+    flat = np.full((16, 16), 500, dtype=np.uint16)
+    norm_flat = _normalize_to_uint8(flat)
+    assert norm_flat.dtype == np.uint8
+    assert int(norm_flat.max()) == 0
+
+    fake_ds = SimpleNamespace(
+        RescaleSlope=2.0,
+        RescaleIntercept=-100.0,
+        PhotometricInterpretation="MONOCHROME1",
+    )
+    pixels = np.array([[0, 100], [200, 300]], dtype=np.uint16)
+    transformed = _apply_dicom_transforms(fake_ds, pixels)
+    norm = _normalize_to_uint8(transformed)
+    assert norm[0, 0] == 255
+    assert norm[1, 1] == 0
