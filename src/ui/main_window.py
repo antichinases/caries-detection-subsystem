@@ -338,4 +338,13 @@ class MainWindow(QMainWindow):
             image=self._current_image_array,
             doctor_comment=comment,
         )
+        with get_db_session() as db:
+            crud.create_report(
+                db,
+                ReportCreate(
+                    radiograph_id=rad.id,
+                    pdf_path=str(save_path),
+                    doctor_comment=comment or None,
+                ),
+            )
         QMessageBox.information(self, "Отчёт сформирован", f"PDF-протокол успешно сохранён:\n{save_path}")
