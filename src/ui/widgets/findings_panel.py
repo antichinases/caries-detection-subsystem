@@ -22,6 +22,7 @@ class FindingsPanel(QWidget):
 
     detection_status_changed = pyqtSignal(int, bool)
     detection_selected = pyqtSignal(int)
+    export_pdf_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -54,6 +55,10 @@ class FindingsPanel(QWidget):
 
         self._main_layout.addWidget(self.comment_label)
         self._main_layout.addWidget(self.comment_edit, stretch=1)
+
+        self.export_pdf_btn = QPushButton("Экспорт в PDF")
+        self.export_pdf_btn.clicked.connect(self.export_pdf_requested.emit)
+        self._main_layout.addWidget(self.export_pdf_btn)
 
     def _update_summary(self) -> None:
         visible = self._visible_detections()
