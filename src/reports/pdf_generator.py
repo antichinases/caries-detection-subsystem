@@ -105,3 +105,40 @@ class PDFReportGenerator:
                 styles["subtitle"],
             ),
         ]
+
+    def _build_patient_info(
+        self,
+        patient_info: Dict[str, str],
+        radiograph_info: Dict[str, str],
+        styles: Dict[str, ParagraphStyle],
+    ) -> List:
+        rows = [
+            ["Пациент:", patient_info.get("full_name", "Н/Д"), "Медкарта:", patient_info.get("medical_card_number", "Н/Д")],
+            ["Дата рождения:", patient_info.get("birth_date", "Н/Д"), "Снимок:", radiograph_info.get("filename", "Н/Д")],
+            [
+                "CLAHE:",
+                radiograph_info.get("clahe", "Да"),
+                "Порог уверенности:",
+                radiograph_info.get("conf_threshold", "0.50"),
+            ],
+        ]
+        table = Table(rows, colWidths=[30 * mm, 62 * mm, 36 * mm, 42 * mm])
+        table.setStyle(
+            TableStyle(
+                [
+                    ("FONTNAME", (0, 0), (-1, -1), self._font_regular),
+                    ("FONTNAME", (0, 0), (0, -1), self._font_bold),
+                    ("FONTNAME", (2, 0), (2, -1), self._font_bold),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9.5),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+                    ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#F4F6F8")),
+                    ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F4F6F8")),
+                    ("PADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        return [
+            Paragraph("1. Данные пациента и параметры исследования", styles["heading"]),
+            table,
+            Spacer(1, 6 * mm),
+        ]
