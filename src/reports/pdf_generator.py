@@ -195,3 +195,45 @@ class PDFReportGenerator:
             rl_img,
             Spacer(1, 6 * mm),
         ]
+
+    def _build_findings_table(
+        self,
+        detections: List[Dict],
+        styles: Dict[str, ParagraphStyle],
+    ) -> List:
+        elements: List = [Paragraph("3. Обнаруженные очаги патологии", styles["heading"])]
+        active = [d for d in detections if d.get("is_confirmed") is not False]
+        if not active:
+            elements.append(
+                Paragraph("Патологических очагов кариеса не выявлено или все находки отклонены врачом.", styles["body"])
+            )
+            elements.append(Spacer(1, 5 * mm))
+            return elements
+
+        rows = [["№", "Класс патологии", "Уверенность", "Координаты (bbox)", "Статус врача"]]
+        style_cmds = [
+            ("FONTNAME", (0, 0), (-1, 0), self._font_bold),
+            ("FONTNAME", (0, 1), (-1, -1), self._font_regular),
+            ("FONTSIZE", (0, 0), (-1, -1), 9.5),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8EDF2")),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CCCCCC")),
+            ("ALIGN", (0, 0), (0, -1), "CENTER"),
+            ("ALIGN", (2, 0), (2, -1), "CENTER"),
+            ("PADDING", (0, 0), (-1, -1), 5),
+        ]
+
+        for idx, det in enumerate(active, start=1):
+            label = str(det.get("label", "Caries"))
+            conf = f"{float(det.get('confidence', 0.0)):.2f}"
+            bbox = f"({det['x1']}, {det['y1']}) - ({det['x2']}, {det['y2']})"
+            status = "Подтверждён" if det.get("is_confirmed") is True else "Ожидает оценки"
+            rows.append([str(idx), label, conf, bbox, status])
+
+            if label == "Deep_Caries" or int(det.get("class_id", 0)) == 1:
+                style_cmds.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#FDECEA")))
+                style_cmds.append(("FONTNAME", (1, idx), (1, idx), self._font_bold))
+
+        table = Table(rows, colWidths=[12 * mm, 40 * mm, 26 * mm, 52 * mm, 40 * mm])
+        table.setStyle(TableStyle(style_cmds))
+        elements.extend([table, Spacer(1, 6 * mm)])
+        return elements
