@@ -9,12 +9,14 @@ from PyQt5.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QSplitter,
+    QFileDialog,
 )
 
-from src.config import ONNX_MODEL_PATH
+from src.config import ONNX_MODEL_PATH, REPORTS_DIR
 from src.database import crud
-from src.database.schemas import RadiographCreate
+from src.database.schemas import RadiographCreate, ReportCreate
 from src.database.session import get_db_session
+from src.reports.pdf_generator import PDFReportGenerator
 from src.ml.predictor import CariesDetector
 from src.preprocessing.filters import ImagePreprocessor
 from src.ui.image_loader import load_radiograph_image, numpy_to_qpixmap
@@ -33,6 +35,7 @@ class MainWindow(QMainWindow):
         self._worker: Optional[DetectionWorker] = None
         self._cached_detector: Optional[CariesDetector] = None
         self._current_radiograph_id: Optional[int] = None
+        self._current_image_array = None
 
         self.patient_panel = PatientPanel(self)
         self.negatoscope = NegatoscopeWidget(self)
@@ -48,6 +51,8 @@ class MainWindow(QMainWindow):
         self._setup_menu()
         self._setup_statusbar()
         self._connect_signals()
+
+
 
     def _setup_menu(self) -> None:
         menu_bar = self.menuBar()
@@ -138,6 +143,7 @@ class MainWindow(QMainWindow):
         original_img, metadata = load_radiograph_image(image_path)
         preprocessor = ImagePreprocessor(clip_limit=clip_limit)
         clahe_img = preprocessor.apply_clahe(preprocessor.denoise(original_img))
+        self._current_image_array = clahe_img
 
         self.patient_panel.set_image_metadata(metadata)
         self.negatoscope.set_images(
@@ -221,6 +227,7 @@ class MainWindow(QMainWindow):
 
         det_dicts = self._detections_to_dicts(saved_detections)
         self._current_radiograph_id = rad_id
+        self._current_image_array = result["clahe_img"]
         self.negatoscope.set_images(
             numpy_to_qpixmap(result["original_img"]),
             numpy_to_qpixmap(result["clahe_img"]),
@@ -283,3 +290,61 @@ class MainWindow(QMainWindow):
             self._worker.request_cancel()
             self._worker.wait(3000)
         event.accept()
+
+    def _on_export_pdf_requested(self) -> None:
+        if self._current_radiograph_id is None:
+            QMessageBox.warning(
+                self,
+                "Нет данных для отчёта",
+                "Сначала выполните анализ снимка или выберите снимок из истории пациента.",
+            )
+            return
+
+        default_name = REPORTS_DIR / f"protocol_rad_{self._current_radiograph_id}.pdf"
+        save_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить PDF-протокол",
+            str(default_name),
+            "PDF документы (*.pdf)",
+        )
+        if not save_path:
+            return
+
+        with get_db_session() as db:
+            rad = crud.get_radiograph(db, self._current_radiograph_id)
+            patient = crud.get_patient(db, rad.patient_id) if rad else None
+
+        if rad is None or patient is None:
+            QMessageBox.warning(self, "Ошибка", "Не удалось получить данные снимка из базы данных.")
+            return
+
+        generator = PDFReportGenerator()
+        patient_info = {
+            "full_name": patient.full_name,
+            "medical_card_number": patient.medical_card_number,
+            "birth_date": patient.birth_date.strftime("%d.%m.%Y"),
+        }
+        radiograph_info = {
+            "filename": Path(rad.image_path).name,
+            "clahe": f"Да (clipLimit={rad.clahe_clip_limit:.1f})" if rad.clahe_applied else "Нет",
+            "conf_threshold": f"{rad.conf_threshold:.2f}",
+        }
+        comment = self.findings_panel.get_doctor_comment()
+        generator.generate(
+            output_path=save_path,
+            patient_info=patient_info,
+            radiograph_info=radiograph_info,
+            detections=self._detections_to_dicts(rad.detections),
+            image=self._current_image_array,
+            doctor_comment=comment,
+        )
+        with get_db_session() as db:
+            crud.create_report(
+                db,
+                ReportCreate(
+                    radiograph_id=rad.id,
+                    pdf_path=str(save_path),
+                    doctor_comment=comment or None,
+                ),
+            )
+        QMessageBox.information(self, "Отчёт сформирован", f"PDF-протокол успешно сохранён:\n{save_path}")

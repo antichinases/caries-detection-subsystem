@@ -236,3 +236,6 @@ src/reports/figures
 
 # Игнорировать веса моделей
 weights/
+
+# Игнорировать сгенерированные PDF-отчёты
+src/reports/generated/
