@@ -12,6 +12,9 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from src.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class PDFReportGenerator:
@@ -313,4 +316,5 @@ class PDFReportGenerator:
             bottomMargin=16 * mm,
         )
         doc.build(story)
+        logger.info("Сформирован PDF-протокол: %s", out_path)
         return out_path

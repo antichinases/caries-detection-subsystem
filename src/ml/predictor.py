@@ -2,6 +2,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
+from src.logger import get_logger
 from src.config import (
     ONNX_MODEL_PATH,
     IMAGE_SIZE,
@@ -9,6 +10,8 @@ from src.config import (
     NMS_IOU_THRESHOLD,
     CLASS_NAMES,
 )
+
+logger = get_logger(__name__)
 
 class CariesDetector:
     """Класс инференса модели YOLO11 на CPU через ONNX Runtime."""
@@ -26,6 +29,7 @@ class CariesDetector:
             sess_options=opts,
             providers=["CPUExecutionProvider"]
         )
+        logger.info("Загружена ONNX-модель: %s", model_path)
         self.input_name = self.session.get_inputs()[0].name
         self.output_names = [o.name for o in self.session.get_outputs()]
 
@@ -95,5 +99,6 @@ class CariesDetector:
                     "class_id": class_ids[i],
                     "label": CLASS_NAMES.get(class_ids[i], "Unknown")
                 })
+        logger.info("Инференс завершён: найдено очагов=%d (conf_thresh=%.2f)", len(detections), conf_thresh)
 
         return detections

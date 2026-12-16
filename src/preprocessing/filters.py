@@ -2,6 +2,9 @@ import cv2
 import numpy as np
 from pathlib import Path
 from src.config import CLAHE_CLIP_LIMIT, CLAHE_TILE_GRID_SIZE
+from src.logger import get_logger
+
+logger = get_logger(__name__)
 
 class ImagePreprocessor:
     """Класс предварительной обработки рентгенограмм перед подачей в нейросеть."""
@@ -32,7 +35,9 @@ class ImagePreprocessor:
 
     def preprocess_pipeline(self, image_path: str | Path) -> np.ndarray:
         """Полный цикл: загрузка -> фильтрация шума -> усиление контраста CLAHE."""
+        logger.info("Запуск предобработки снимка: %s (clip_limit=%.2f)", image_path, self.clip_limit)
         raw_img = self.load_image(image_path)
         filtered_img = self.denoise(raw_img)
         enhanced_img = self.apply_clahe(filtered_img)
+
         return enhanced_img
