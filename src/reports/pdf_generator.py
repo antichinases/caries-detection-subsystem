@@ -272,3 +272,45 @@ class PDFReportGenerator:
             disclaimer_box,
             Spacer(1, 8 * mm),
         ]
+
+    def _build_signature(self, styles: Dict[str, ParagraphStyle]) -> List:
+        date_str = datetime.now().strftime("%d.%m.%Y")
+        return [
+            Paragraph(
+                f"Врач-стоматолог: ___________________________ / _________________ &nbsp;&nbsp;&nbsp; Дата: {date_str}",
+                styles["body"],
+            )
+        ]
+
+    def generate(
+        self,
+        output_path: str | Path,
+        patient_info: Dict[str, str],
+        radiograph_info: Dict[str, str],
+        detections: List[Dict],
+        image: Optional[np.ndarray] = None,
+        doctor_comment: str = "",
+    ) -> Path:
+        """Формирует и сохраняет PDF-протокол обследования по указанному пути."""
+        out_path = Path(output_path)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+
+        styles = self._build_styles()
+        story: List = []
+        story.extend(self._build_header(styles))
+        story.extend(self._build_patient_info(patient_info, radiograph_info, styles))
+        story.extend(self._build_image_section(image, detections, styles))
+        story.extend(self._build_findings_table(detections, styles))
+        story.extend(self._build_comment_and_disclaimer(doctor_comment, styles))
+        story.extend(self._build_signature(styles))
+
+        doc = SimpleDocTemplate(
+            str(out_path),
+            pagesize=A4,
+            leftMargin=20 * mm,
+            rightMargin=20 * mm,
+            topMargin=16 * mm,
+            bottomMargin=16 * mm,
+        )
+        doc.build(story)
+        return out_path
