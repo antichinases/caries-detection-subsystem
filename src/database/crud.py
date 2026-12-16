@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from src.database.models import Detection, Patient, Radiograph, Report
 from src.database.schemas import PatientCreate, RadiographCreate, ReportCreate
+from src.logger import get_logger
 
+logger = get_logger(__name__)
 
 def create_patient(db: Session, data: PatientCreate) -> Patient:
     """Создаёт нового пациента в базе данных."""
@@ -17,6 +19,7 @@ def create_patient(db: Session, data: PatientCreate) -> Patient:
     db.add(patient)
     db.flush()
     db.refresh(patient)
+    logger.info("Создан пациент id=%d (карта=%s)", patient.id, patient.medical_card_number)
     return patient
 
 def get_patient(db: Session, patient_id: int) -> Optional[Patient]:
@@ -118,6 +121,9 @@ def bulk_create_detections(
     db.flush()
     for item in items:
         db.refresh(item)
+
+    logger.info("Сохранено детекций=%d для снимка radiograph_id=%d", len(items), radiograph_id)
+
     return items
 
 def get_detections_by_radiograph(
