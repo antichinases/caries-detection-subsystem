@@ -6,6 +6,7 @@ import pytest
 from src.ui.image_loader import is_supported_image, load_radiograph_image
 from src.ui.image_loader import _apply_dicom_transforms, _normalize_to_uint8
 from src.preprocessing.filters import ImagePreprocessor
+from src.ml.predictor import CariesDetector
 
 
 def test_preprocessor_handles_bgr_and_missing_file(tmp_path):
@@ -54,3 +55,19 @@ def test_dicom_normalization_and_monochrome1():
     norm = _normalize_to_uint8(transformed)
     assert norm[0, 0] == 255
     assert norm[1, 1] == 0
+
+
+def test_detector_missing_model_raises(tmp_path):
+    """Проверяет выброс FileNotFoundError при отсутствии ONNX-модели."""
+    with pytest.raises(FileNotFoundError):
+        CariesDetector(model_path=tmp_path / "missing_best.onnx")
+
+
+def test_detector_letterbox_preserves_target_shape():
+    """Проверяет, что _letterbox всегда приводит изображение к (640, 640, 3)."""
+    detector = CariesDetector.__new__(CariesDetector)
+    img = np.zeros((480, 800, 3), dtype=np.uint8)
+    padded, ratio, (dw, dh) = detector._letterbox(img, (640, 640))
+    assert padded.shape == (640, 640, 3)
+    assert 0 < ratio <= 1.0
+    assert dw >= 0 and dh >= 0
