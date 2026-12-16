@@ -237,3 +237,38 @@ class PDFReportGenerator:
         table.setStyle(TableStyle(style_cmds))
         elements.extend([table, Spacer(1, 6 * mm)])
         return elements
+
+    def _build_comment_and_disclaimer(
+        self,
+        doctor_comment: str,
+        styles: Dict[str, ParagraphStyle],
+    ) -> List:
+        comment_text = doctor_comment.strip() or "Комментарий врача не указан."
+        disclaimer_box = Table(
+            [
+                [
+                    Paragraph(
+                        "<b>Внимание:</b> Результат анализа нейросетью носит исключительно "
+                        "рекомендательный характер и не заменяет клиническое заключение врача-стоматолога.",
+                        styles["disclaimer"],
+                    )
+                ]
+            ],
+            colWidths=[170 * mm],
+        )
+        disclaimer_box.setStyle(
+            TableStyle(
+                [
+                    ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#BBBBBB")),
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F9F9F9")),
+                    ("PADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        return [
+            Paragraph("4. Заключение / комментарий врача", styles["heading"]),
+            Paragraph(comment_text.replace("\n", "<br/>"), styles["body"]),
+            Spacer(1, 6 * mm),
+            disclaimer_box,
+            Spacer(1, 8 * mm),
+        ]
