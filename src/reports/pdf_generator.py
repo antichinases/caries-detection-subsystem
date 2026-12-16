@@ -142,3 +142,36 @@ class PDFReportGenerator:
             table,
             Spacer(1, 6 * mm),
         ]
+
+    @staticmethod
+    def _render_annotated_image(image: np.ndarray, detections: Iterable[Dict]) -> bytes:
+        """Рисует на снимке рамки активных (не отклонённых) очагов и возвращает PNG-байты."""
+        if image.ndim == 2:
+            canvas = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        else:
+            canvas = image.copy()
+
+        for det in detections:
+            if det.get("is_confirmed") is False:
+                continue
+            x1, y1, x2, y2 = int(det["x1"]), int(det["y1"]), int(det["x2"]), int(det["y2"])
+            class_id = int(det.get("class_id", 0))
+            color_bgr = (47, 47, 211) if class_id == 1 else (23, 160, 212)
+            cv2.rectangle(canvas, (x1, y1), (x2, y2), color_bgr, 2)
+
+            label = f"{det.get('label', 'Caries')} {float(det.get('confidence', 0.0)):.2f}"
+            cv2.putText(
+                canvas,
+                label,
+                (x1, max(16, y1 - 6)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                color_bgr,
+                2,
+                cv2.LINE_AA,
+            )
+
+        ok, encoded = cv2.imencode(".png", canvas)
+        if not ok:
+            raise RuntimeError("Не удалось закодировать размеченный снимок в PNG для PDF.")
+        return encoded.tobytes()
