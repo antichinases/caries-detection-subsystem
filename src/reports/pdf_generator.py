@@ -175,3 +175,23 @@ class PDFReportGenerator:
         if not ok:
             raise RuntimeError("Не удалось закодировать размеченный снимок в PNG для PDF.")
         return encoded.tobytes()
+
+    def _build_image_section(
+        self,
+        image: Optional[np.ndarray],
+        detections: Iterable[Dict],
+        styles: Dict[str, ParagraphStyle],
+    ) -> List:
+        if image is None:
+            return []
+
+        png_bytes = self._render_annotated_image(image, detections)
+        h, w = image.shape[:2]
+        max_w, max_h = 165 * mm, 88 * mm
+        scale = min(max_w / max(w, 1), max_h / max(h, 1))
+        rl_img = RLImage(BytesIO(png_bytes), width=w * scale, height=h * scale)
+        return [
+            Paragraph("2. Рентгенограмма с разметкой СППР", styles["heading"]),
+            rl_img,
+            Spacer(1, 6 * mm),
+        ]
