@@ -47,3 +47,61 @@ class PDFReportGenerator:
                 return self.FONT_REGULAR, self.FONT_REGULAR
 
         return "Helvetica", "Helvetica-Bold"
+
+    def _build_styles(self) -> Dict[str, ParagraphStyle]:
+        base = getSampleStyleSheet()
+        return {
+            "title": ParagraphStyle(
+                "ReportTitle",
+                parent=base["Title"],
+                fontName=self._font_bold,
+                fontSize=15,
+                leading=19,
+                alignment=1,
+                spaceAfter=6,
+            ),
+            "subtitle": ParagraphStyle(
+                "ReportSubtitle",
+                parent=base["Normal"],
+                fontName=self._font_regular,
+                fontSize=9.5,
+                leading=13,
+                alignment=1,
+                textColor=colors.HexColor("#555555"),
+                spaceAfter=10,
+            ),
+            "heading": ParagraphStyle(
+                "SectionHeading",
+                parent=base["Heading2"],
+                fontName=self._font_bold,
+                fontSize=11.5,
+                leading=15,
+                spaceBefore=8,
+                spaceAfter=4,
+            ),
+            "body": ParagraphStyle(
+                "ReportBody",
+                parent=base["Normal"],
+                fontName=self._font_regular,
+                fontSize=10,
+                leading=14,
+            ),
+            "disclaimer": ParagraphStyle(
+                "Disclaimer",
+                parent=base["Normal"],
+                fontName=self._font_regular,
+                fontSize=8.5,
+                leading=12,
+                textColor=colors.HexColor("#444444"),
+            ),
+        }
+
+    def _build_header(self, styles: Dict[str, ParagraphStyle]) -> List:
+        now_str = datetime.now().strftime("%d.%m.%Y %H:%M")
+        return [
+            Paragraph("ПРОТОКОЛ АНАЛИЗА СТОМАТОЛОГИЧЕСКОЙ РЕНТГЕНОГРАММЫ", styles["title"]),
+            Paragraph(
+                f"Система поддержки принятия решений (YOLO11 + CLAHE) | Сформирован: {now_str}",
+                styles["subtitle"],
+            ),
+        ]
